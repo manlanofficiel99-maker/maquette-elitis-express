@@ -76,7 +76,7 @@ export async function creerScene(canvas, { reduit }) {
     const v = reduit ? 0 : vitesse(p), d = v * dt; dist += d; bus.tourner(d);
     etat.regler(p); placer(p);
     scene.fog.color.copy(etat.bas).lerp(etat.haut, .12); scene.fog.density = .0066 + etat.nuit * .004;
-    const dedans = cabine.visible;
+    const dedans = cabine.visible; if (dedans) cabine.userData.gens.hotesse.position.set(...(W / H < .9 ? [5.42, 1.3, .33] : [4.78, 1.3, .5])); if (dedans) cabine.userData.gens.animer(reduit ? 0 : temps, dt, cam.position);
     soleil.color.copy(etat.soleil); soleil.intensity = etat.int * (dedans ? .75 : 1); soleil.position.copy(etat.dir).multiplyScalar(60); amb.color.copy(etat.haut).lerp(new THREE.Color('#fff'), .5); amb.groundColor.set(dedans ? '#e9d2b4' : '#b8683a').lerp(new THREE.Color('#4a4668'), dedans ? 0 : etat.nuit); amb.intensity = etat.amb * (dedans ? 1.5 : 1.15);
     scene.environmentIntensity = dedans ? .35 : .95 + etat.nuit * .8; refletCiel(p);
     bus.nuit(lisse(.62, .86, p));

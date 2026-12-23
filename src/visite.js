@@ -97,7 +97,7 @@ export function creerVisite({ reduit }) {
   onglets.forEach(o => o.addEventListener('click', () => ouvrir(o.dataset.visite, 0)));
   $('#v-prec').addEventListener('click', () => ouvrir(lieu, n - 1)); $('#v-suiv').addEventListener('click', () => ouvrir(lieu, n + 1));
   document.querySelectorAll('[data-vers-visite]').forEach(a => a.addEventListener('click', () => ouvrir(a.dataset.versVisite, 0)));
-  let prise = null; scene.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; prise = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  let prise = null; scene.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button:not(.v-point)')) return; prise = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
   addEventListener('pointermove', e => { if (!prise || e.pointerId !== prise.id) return; const dx = e.clientX - prise.x, dy = e.clientY - prise.y; if (!prise.ok && Math.abs(dx) + Math.abs(dy) < 5) return; if (!prise.ok) { prise.ok = true; scene.setPointerCapture?.(e.pointerId); coque.classList.add('touche', 'tient'); } prise.x = e.clientX; prise.y = e.clientY; vue?.glisser(dx, dy); }, { passive: true });
   const lacher = e => { if (!prise || e.pointerId !== prise.id) return; if (prise.ok) vue?.lacher(); prise = null; coque.classList.remove('tient'); }; addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
   scene.addEventListener('keydown', e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!m || e.target !== scene) return; e.preventDefault(); coque.classList.add('touche'); vue?.fleche(...m); });

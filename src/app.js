@@ -1,6 +1,7 @@
 import { charger, leger, memoriser } from './reseau.js';
 import { FICHIERS } from './fichiers.js';
 import { creerVisite } from './visite.js';
+import { creerGalerie } from './galerie.js';
 import { creerReservation } from './reservation.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const racine = document.documentElement; racine.classList.add('js'); racine.classList.toggle('leger', leger);
@@ -17,10 +18,12 @@ function defiler() {
   km.textContent = Math.round(p * DISTANCE); avance.style.transform = `scaleX(${p})`; mobile.style.left = p * 100 + '%';
   racine.classList.toggle('parti', p > .015); scene?.aller(p);
   const bas = voyage.getBoundingClientRect().bottom; entete.classList.toggle('plein', bas < 80);
-  const f = $('#reservation').getBoundingClientRect(), c = $('#contact').getBoundingClientRect(), v = $('#v-coque').getBoundingClientRect(); flottant.classList.toggle('la', bas < innerHeight * .3 && !(f.top < innerHeight && f.bottom > 0) && c.top > innerHeight && !(v.top < innerHeight * .8 && v.bottom > innerHeight * .4));
+  const f = $('#reservation').getBoundingClientRect(), c = $('#contact').getBoundingClientRect(), v = $('#v-coque').getBoundingClientRect(), g = $('#galerie').getBoundingClientRect(); flottant.classList.toggle('la', bas < innerHeight * .3 && !(f.top < innerHeight && f.bottom > 0) && c.top > innerHeight && !(v.top < innerHeight * .8 && v.bottom > innerHeight * .4) && !(g.top < innerHeight * .3 && g.bottom > innerHeight * .6));
   if (!reduit && bas < innerHeight) figures.forEach(g => { const r = g.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) g.firstElementChild.style.setProperty('--par', -14 * (r.bottom / (innerHeight + r.height)) + '%'); });
 }
 addEventListener('scroll', defiler, { passive: true }); addEventListener('resize', defiler); defiler();
+// Une photo ne sert que si la 3D ne vient pas : version légère ou appareil sans 3D
+const photoDepart = () => { const i = $('#secours'); i.srcset = i.dataset.srcset; i.src = i.dataset.src; i.hidden = false; }; if (leger) photoDepart();
 // La 3D n'arrive qu'une fois la page affichée et utilisable ; en mode léger, elle ne se charge pas
 const pageAffichee = new Promise(ok => { const fin = () => (window.requestIdleCallback || setTimeout)(ok, { timeout: 1500 }); document.readyState === 'complete' ? fin() : addEventListener('load', fin, { once: true }); });
 if (!leger) pageAffichee.then(() => charger(FICHIERS.scene, 'ElitisScene')).then(m => m.creerScene($('#scene'), { reduit })).then(s => {
@@ -28,7 +31,7 @@ if (!leger) pageAffichee.then(() => charger(FICHIERS.scene, 'ElitisScene')).then
   let visible = true; const maj = () => s.activer(visible && !document.hidden);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; maj(); }).observe(voyage); document.addEventListener('visibilitychange', maj);
   window.__elitis = { figer(p) { force = p; defiler(); s.figer(p); } };
-}).catch(e => { console.warn('3D indisponible, photo affichée à la place.', e.message); racine.classList.add('sans3d'); });
+}).catch(e => { console.warn('3D indisponible, photo affichée à la place.', e.message); racine.classList.add('sans3d'); photoDepart(); });
 
 const changer = m => { memoriser(m); scrollTo(0, 0); location.reload(); };
 $('#mode').textContent = leger ? 'Activer la version 3D' : 'Passer en version légère'; $('#mode').addEventListener('click', () => changer(leger ? 'complet' : 'leger')); $('#activer3d').hidden = !leger; $('#activer3d').addEventListener('click', () => changer('complet'));
@@ -67,8 +70,4 @@ const resa = creerReservation({ reduit, HEURES, departs, jourDe, libres, suivant
   $('#grille').append(tr);
 });
 
-// ---------- Galerie ----------
-const bande = $('#bande'), vis = $('#visionneuse'); const glisser = s => bande.scrollBy({ left: s * bande.clientWidth * .7, behavior: reduit ? 'auto' : 'smooth' });
-$('#prec').addEventListener('click', () => glisser(-1)); $('#suiv').addEventListener('click', () => glisser(1));
-bande.addEventListener('click', e => { const i = e.target.closest('button')?.querySelector('img'); if (!i) return; $('#grande').src = i.src; $('#grande').alt = i.alt; vis.showModal(); });
-$('#fermer').addEventListener('click', () => vis.close()); vis.addEventListener('click', e => { if (e.target === vis) vis.close(); });
+creerGalerie({ reduit, leger });

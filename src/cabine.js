@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { creerGens } from './gens.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 // L'intérieur reprend la photo officielle : cuir doré, tissu orange, rideaux rouges et or, plafond lumineux.
 const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -61,7 +62,9 @@ export function creerCabine(logo) {
   add(new THREE.SphereGeometry(.07, 20, 10, 0, 7, 0, 1.4).scale(1, .5, 1), std('#e0912c'), .02, .03, .05); [[.05, .1, '#4f8a2c'], [-.02, .11, '#c8321c'], [.06, .03, '#4f8a2c']].forEach(([x, z, col]) => add(new THREE.SphereGeometry(.02, 10, 8), std(col), x, .05, z));
   add(new THREE.CylinderGeometry(.035, .026, .075, 24), porcelaine, .0, .05, -.09); add(new THREE.CircleGeometry(.031, 20).rotateX(-Math.PI / 2), std('#3b1c0c', { roughness: .1 }), 0, .084, -.09);
   add(new THREE.CylinderGeometry(.028, .028, .13, 20), new THREE.MeshStandardMaterial({ color: '#f26a1b', roughness: .1, transparent: true, opacity: .88 }), .09, .075, -.15);
-  const T2 = T.clone(); T.position.set(-.45, 2.02, .44); T2.position.set(1.27, 2.02, -.44); g.add(T, T2);
+  const T2 = T.clone(); T.position.set(-.45, 2.02, .44); T2.position.set(1.27, 2.02, -.44); 
+  const gens = creerGens(siege, inst.material); g.add(gens.groupe); g.userData.gens = gens; // passagers, hôtesse, chauffeur
+  g.add(T, T2);
 
   return g;
 }
