@@ -1,5 +1,5 @@
 // Garde le site en mémoire : la deuxième visite s'ouvre tout de suite, même si le réseau coupe
-const VERSION = 'elitis-61bcb7917e', IMAGES = 'elitis-images-220e4b26', BASE = ["./","css/style.css?v=68397d04","js/app.js?v=9a5764d4","fonts/archivo-latin-wdth-italic.woff2","fonts/archivo-latin-wdth-normal.woff2","img/logo-clair.webp","img/gazelle.webp","img/icone.png","img/logo.webp","img/memorial-640.webp"], PDF = 'js/pdf.js?v=31836471';
+const VERSION = 'elitis-d4542ef255', IMAGES = 'elitis-images-220e4b26', BASE = ["./","css/style.css?v=ff7fc46a","js/app.js?v=ee68b0d7","fonts/archivo-latin-wdth-italic.woff2","fonts/archivo-latin-wdth-normal.woff2","img/logo-clair.webp","img/gazelle.webp","img/icone.png","img/logo.webp","img/memorial-640.webp"], PDF = 'js/pdf.js?v=31836471';
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('elitis-') && n !== VERSION && n !== IMAGES).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 // Le module du billet se met de côté quand la connexion le permet, pour créer le PDF même hors ligne

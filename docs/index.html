@@ -10,8 +10,8 @@
   <meta name="description" content="Voyagez entre Ouagadougou et Bobo-Dioulasso en bus VIP : repas, boissons et hôtesse à bord, dès 9 000 FCFA. Horaires, réservation, colis et location.">
   <meta name="theme-color" content="#1f0d07">
   <link rel="icon" href="img/icone.png">
-  <link rel="stylesheet" href="css/style.css?v=68397d04">
-  <script src="js/app.js?v=9a5764d4" defer fetchpriority="high"></script>
+  <link rel="stylesheet" href="css/style.css?v=ff7fc46a">
+  <script src="js/app.js?v=ee68b0d7" defer fetchpriority="high"></script>
 </head>
 <body>
 <a class="evitement" href="#horaires">Aller aux horaires</a>
@@ -38,7 +38,7 @@
       <div class="chapitre ch-1" data-de="-1" data-a=".1">
         <h1>La passion <br>du voyage</h1>
         <p>Ouagadougou – Bobo-Dioulasso en bus VIP. Repas, boissons et hôtesse à bord, à partir de 9 000 FCFA.</p>
-        <div class="actions"><a class="btn btn-jaune" href="#reservation">Réserver mon billet</a><a class="btn btn-ligne" href="#visite">Visiter le car</a></div>
+        <div class="actions"><a class="btn btn-jaune" href="#reservation">Réserver mon billet</a><a class="btn btn-ligne" href="#visite">Faire la visite</a></div>
         <button type="button" class="lien3d" id="activer3d" hidden>Version légère affichée. Activer la 3D (0,3 Mo)</button>
       </div>
       <div class="chapitre ch-2" data-de=".16" data-a=".32">
@@ -77,8 +77,8 @@
       </div>
       <div class="v-legende">
         <div aria-live="polite"><h3 id="v-titre">Faites le tour du car</h3><p id="v-texte">Glissez vers la gauche ou la droite : le car tourne devant la gare d’Ouagadougou.</p></div>
-        <div class="v-nav"><button type="button" class="v-fleche" id="v-prec" aria-label="Étape précédente">←</button><div class="v-etapes" id="v-etapes" role="group" aria-label="Étapes de la visite"></div><button type="button" class="v-fleche" id="v-suiv" aria-label="Étape suivante">→</button></div>
-        <button type="button" class="v-plein" id="v-plein">Plein écran</button>
+        <div class="v-nav" id="v-nav"><button type="button" class="v-fleche" id="v-prec" aria-label="Étape précédente">←</button><div class="v-etapes" id="v-etapes" role="group" aria-label="Étapes de la visite"></div><button type="button" class="v-fleche" id="v-suiv" aria-label="Étape suivante">→</button></div>
+        <button type="button" class="v-plein" id="v-plein">Plein écran</button><a class="v-passer" href="#horaires">Passer la visite</a>
       </div>
     </div>
   </section>

@@ -215,3 +215,14 @@ button.btn-ligne{background:none}button.btn-ligne:hover{background:var(--clair)}
 @media(max-width:700px){#v-prec{display:none}.v-etapes{gap:8px}.v-nav{gap:8px;justify-content:flex-start}.v-etapes button,.v-fleche{width:46px}}@media(max-width:355px){#v-suiv{display:none}}
 
 .maquette{font-weight:650}
+
+/* Visite au défilement : la scène reste à l'écran pendant que l'on avance */
+.v-passer{display:none}.vp{height:calc(var(--long)*78vh + 100vh);padding:0;scroll-margin-top:-5rem;position:relative}
+.vp .v-tete{position:absolute;z-index:4;left:0;right:0;top:0;height:100%;max-width:none;pointer-events:none;margin:0;display:block}.vp .v-tete h2,.vp .v-onglets{pointer-events:auto}.vp .v-tete h2{position:sticky;top:5.8rem;float:left;margin:5.8rem 0 0;font-size:clamp(1.6rem,1rem + 2.2vw,3.2rem);text-shadow:0 2px 18px rgb(31 13 7/.75)}.vp .v-onglets{position:sticky;top:5.8rem;float:right;margin:5.8rem 0 0;width:auto}.vp .v-onglets button{min-height:48px;padding:.4rem 1.3rem;background:rgb(31 13 7/.82);box-shadow:none}
+.vp .v-coque{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}.vp .v-scene{height:100%}.v-toile{position:absolute;inset:0;width:100%;height:100%}
+.vp .v-scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgb(31 13 7/.62),transparent 24%),linear-gradient(0deg,rgb(31 13 7/.5),transparent 30%)}
+.vp .v-jauge{display:block;z-index:4}.vp .v-geste{left:50%;translate:-50%;top:auto;bottom:clamp(1.2rem,4vh,3rem);z-index:3;animation:v-invite 1.8s ease-in-out infinite}.vp .v-geste::before{content:"↓"}.v-parti .v-geste{opacity:0}@keyframes v-invite{50%{transform:translateY(8px)}}
+.vp .v-passer{display:inline-flex;align-items:center;min-height:44px;margin-top:.5rem;font-weight:650;text-decoration-color:var(--jaune);text-underline-offset:5px}.vp .v-attente{background:none;z-index:1}
+.v-dit>*{animation:v-dit .5s var(--sortie)}@keyframes v-dit{from{opacity:0;transform:translateY(14px)}}.v-flash .v-toile{animation:v-flash .6s}@keyframes v-flash{from{opacity:0}}
+@media(max-width:1000px){.vp .v-legende{position:absolute;left:0;right:0;bottom:0;padding:3.4rem var(--marge) max(1.1rem,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgb(31 13 7/.86) 26%)}.vp .v-legende p{min-height:3.1em}.vp .v-geste{bottom:19.5rem}}
+@media(max-width:700px){.vp .v-tete h2{top:5.2rem;margin-top:5.2rem;font-size:1.45rem;max-width:9.5rem}.vp .v-onglets{top:5.1rem;margin-top:5.1rem}.vp .v-onglets button{flex:none;padding:.4rem .95rem;font-size:1rem}}

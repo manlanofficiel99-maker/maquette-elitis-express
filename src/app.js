@@ -1,6 +1,7 @@
 import { charger, leger, memoriser } from './reseau.js';
 import { FICHIERS } from './fichiers.js';
 import { creerVisite } from './visite.js';
+import { creerPromenade, promenadePossible } from './promenade.js';
 import { creerGalerie } from './galerie.js';
 import { creerReservation } from './reservation.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -10,7 +11,7 @@ const reduit = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // ---------- Voyage piloté par le défilement ----------
 const voyage = $('.voyage'), chapitres = $$('.chapitre').map(e => ({ e, de: +e.dataset.de, a: +e.dataset.a }));
 const km = $('#km'), avance = $('#avance'), mobile = $('#mobile'), entete = $('#entete'), flottant = $('#flottant'), DISTANCE = 356;
-const figures = $$('.service figure'); let scene = null, force = null;
+const figures = $$('.service figure'); let scene = null, force = null, accueilPret = null;
 const progression = () => { const r = voyage.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
 function defiler() {
   const p = force ?? progression();
@@ -27,11 +28,11 @@ const photoDepart = () => { const i = $('#secours'); i.srcset = i.dataset.srcset
 // La 3D n'arrive qu'une fois la page affichée et utilisable ; en mode léger, elle ne se charge pas
 const pageAffichee = new Promise(ok => { const fin = () => (window.requestIdleCallback || setTimeout)(ok, { timeout: 1500 }); document.readyState === 'complete' ? fin() : addEventListener('load', fin, { once: true }); });
 if (!leger) pageAffichee.then(() => charger(FICHIERS.scene, 'ElitisScene')).then(m => m.creerScene($('#scene'), { reduit })).then(s => {
-  scene = s; s.aller(force ?? progression()); racine.classList.add('pret');
+  scene = s; s.aller(force ?? progression()); racine.classList.add('pret'); accueilPret?.();
   let visible = true; const maj = () => s.activer(visible && !document.hidden);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; maj(); }).observe(voyage); document.addEventListener('visibilitychange', maj);
   window.__elitis = { figer(p) { force = p; defiler(); s.figer(p); } };
-}).catch(e => { console.warn('3D indisponible, photo affichée à la place.', e.message); racine.classList.add('sans3d'); photoDepart(); });
+}).catch(e => { console.warn('3D indisponible, photo affichée à la place.', e.message); racine.classList.add('sans3d'); photoDepart(); accueilPret?.(); });
 
 const changer = m => { memoriser(m); scrollTo(0, 0); location.reload(); };
 $('#mode').textContent = leger ? 'Activer la version 3D' : 'Passer en version légère'; $('#mode').addEventListener('click', () => changer(leger ? 'complet' : 'leger')); $('#activer3d').hidden = !leger; $('#activer3d').addEventListener('click', () => changer('complet'));
@@ -39,7 +40,8 @@ $('#mode').textContent = leger ? 'Activer la version 3D' : 'Passer en version l�
 // ---------- Hors ligne ----------
 const horsLigne = () => { $('#reseau').hidden = navigator.onLine; }; addEventListener('online', horsLigne); addEventListener('offline', horsLigne); horsLigne();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) pageAffichee.then(() => navigator.serviceWorker.register('sw.js')).then(() => navigator.serviceWorker.ready).then(r => { if (!leger) setTimeout(() => r.active?.postMessage('pdf'), 4000); }).catch(() => {});
-creerVisite({ reduit });
+// La visite suit le défilement ; sans 3D, sur connexion faible ou en mouvements réduits, elle se fait au toucher
+if (promenadePossible({ reduit, leger })) creerPromenade({ depart: new Promise(ok => { accueilPret = () => setTimeout(ok, 60); }), secours: () => creerVisite({ reduit }) }); else creerVisite({ reduit });
 
 // ---------- Menu ----------
 const burger = $('.burger'), menu = $('#menu');

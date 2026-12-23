@@ -78,9 +78,10 @@ const PASSAGERS = [ // rangée, place (0 et 3 : hublots), allure
   [11, 2, { peau: P[3], coiffe: 'tresses', haut: '#f0b429', cap: -.3 }], [11, 1, { peau: P[1], haut: '#253a5e', manches: 1, taille: 1.04 }], [12, 0, { peau: P[2], coiffe: 'foulard', tissu: 2, motif: 2, jupe: 1 }], [12, 3, { peau: P[0], haut: '#e7e2d4', lunettes: 1 }]
 ];
 const Z = [-.93, -.44, .44, .93];
+let foule = null, planche = null; // construits une fois, partagés par l'accueil et la visite
 export function creerGens(siegeGeo, siegeMat) {
-  const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: tissus(), roughness: .78 }), maille = (l, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(fondre(l), mat); m.position.set(x, y, z); parent.add(m); return m; }, noeud = (parent, x, y, z) => { const n = new THREE.Group(); n.position.set(x, y, z); parent.add(n); return n; };
-  maille(PASSAGERS.map(([r, p, o]) => assis(o).translate(-6.3 + r * .86, 1.3, Z[p])), g);
+  const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: planche ??= tissus(), roughness: .78 }), maille = (l, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(fondre(l), mat); m.position.set(x, y, z); parent.add(m); return m; }, noeud = (parent, x, y, z) => { const n = new THREE.Group(); n.position.set(x, y, z); parent.add(n); return n; };
+  foule ??= fondre(PASSAGERS.map(([r, p, o]) => assis(o).translate(-6.3 + r * .86, 1.3, Z[p]))); g.add(new THREE.Mesh(foule, mat));
 
   // Le chauffeur, mains sur le volant, qui surveille ses rétroviseurs
   const ch = noeud(g, 4.94, 1.3, -.62), sc = new THREE.Mesh(siegeGeo, siegeMat); sc.position.x = -.02; ch.add(sc); const rien = { peau: P[2], haut: '#f7f5ee', bas: '#1d2230', pose: 'volant', manches: 1 };
