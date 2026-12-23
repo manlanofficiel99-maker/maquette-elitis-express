@@ -238,3 +238,11 @@ button.btn-ligne{background:none}button.btn-ligne:hover{background:var(--clair)}
 /* Le compteur change sans refaire la mise en page */
 #km{display:inline-block;width:3.2ch;height:1.3em;line-height:1.3;text-align:right;vertical-align:bottom;contain:strict}#avance,#mobile{will-change:transform}
 .km{display:inline-flex;align-items:center;gap:.25em;white-space:nowrap}
+/* Première image de la 3D, au même cadrage : visible avec la page, la 3D prend le relais (outils/premiere-vue.mjs) */
+@media (max-width:700px) and (orientation:portrait) and (max-height:590px){html:not(.leger) .ecran{background:#b4552c url(../img/arrivee-e.webp) 50% 50%/cover no-repeat}}
+@media (max-width:700px) and (orientation:portrait) and (min-height:591px) and (max-aspect-ratio:530/1000){html:not(.leger) .ecran{background:#b4552c url(../img/arrivee-a.webp) 50% 50%/cover no-repeat}}
+@media (max-width:700px) and (orientation:portrait) and (min-height:591px) and (min-aspect-ratio:531/1000) and (max-aspect-ratio:558/1000){html:not(.leger) .ecran{background:#b4552c url(../img/arrivee-b.webp) 50% 50%/cover no-repeat}}
+@media (max-width:700px) and (orientation:portrait) and (min-height:591px) and (min-aspect-ratio:559/1000) and (max-aspect-ratio:588/1000){html:not(.leger) .ecran{background:#b4552c url(../img/arrivee-c.webp) 50% 50%/cover no-repeat}}
+@media (max-width:700px) and (orientation:portrait) and (min-height:591px) and (min-aspect-ratio:589/1000){html:not(.leger) .ecran{background:#b4552c url(../img/arrivee-d.webp) 50% 50%/cover no-repeat}}
+@media(max-width:700px){#scene{transition-duration:.45s}}
+@media(max-width:700px) and (orientation:portrait){.js:not(.pret):not(.leger):not(.sans3d) .ecran::before{display:none}}

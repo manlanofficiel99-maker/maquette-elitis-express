@@ -1,0 +1,6 @@
+// Photographie la toute première image de la 3D, pour quelques formes d'écran de téléphone. À relancer si le car, la route ou le ciel changent.
+import p from 'puppeteer-core';import fs from 'fs';import{pathToFileURL}from'url';
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--allow-file-access-from-files']});
+try{for(const[nom,w,h]of[['a',390,816],['b',390,772],['c',390,736],['d',390,696],['e',360,625]]){const g=await b.newPage();await g.emulate({viewport:{width:w,height:h,deviceScaleFactor:1.5,isMobile:true,hasTouch:true},userAgent:'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36'});
+await g.goto(pathToFileURL('docs/index.html').href);await g.waitForFunction('window.__elitis',{timeout:40000});await g.evaluate(()=>{const s=document.createElement('style');document.querySelectorAll('body *').forEach(e=>{if(e.id!=='scene'&&!e.contains(document.querySelector('#scene')))e.style.setProperty('visibility','hidden','important')})});await new Promise(r=>setTimeout(r,900));
+const f=`docs/img/arrivee-${nom}.webp`;await g.screenshot({path:f,type:'webp',quality:62});console.log(f,Math.round(fs.statSync(f).size/1024)+' Ko');await g.close()}}finally{await b.close()}

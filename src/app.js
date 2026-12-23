@@ -33,7 +33,9 @@ addEventListener('scroll', defiler, { passive: true }); addEventListener('resize
 const photoDepart = () => { const i = $('#secours'); i.srcset = i.dataset.srcset; i.src = i.dataset.src; i.hidden = false; }; if (leger) photoDepart();
 // La 3D n'arrive qu'une fois la page affichée et utilisable ; en mode léger, elle ne se charge pas
 const pageAffichee = new Promise(ok => { const fin = () => (window.requestIdleCallback || setTimeout)(ok, { timeout: 1500 }); document.readyState === 'complete' ? fin() : addEventListener('load', fin, { once: true }); });
-if (!leger) pageAffichee.then(() => charger(FICHIERS.scene, 'ElitisScene')).then(m => m.creerScene($('#scene'), { reduit, surPerte: o => { racine.classList.toggle('sans3d', o); racine.classList.toggle('pret', !o); if (o) photoDepart(); else $('#secours').hidden = true; } })).then(s => {
+// Son fichier, lui, se télécharge dès que la page est dessinée
+const dessinee = new Promise(ok => requestAnimationFrame(() => setTimeout(ok)));
+if (!leger) dessinee.then(() => charger(FICHIERS.scene, 'ElitisScene')).then(m => m.creerScene($('#scene'), { reduit, surPerte: o => { racine.classList.toggle('sans3d', o); racine.classList.toggle('pret', !o); if (o) photoDepart(); else $('#secours').hidden = true; } })).then(s => {
   scene = s; s.aller(force ?? progression()); racine.classList.add('pret');
   let visible = true; const maj = () => s.activer(visible && !document.hidden);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; maj(); }).observe(voyage); document.addEventListener('visibilitychange', maj);
