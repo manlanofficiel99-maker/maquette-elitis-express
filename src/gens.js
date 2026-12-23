@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { respirer } from './rythme.js';
 // Les gens du car, tournés vers l'avant (+x). Les passagers tiennent en un seul objet ; l'hôtesse et le chauffeur sont articulés.
 const V = (x, y, z) => new THREE.Vector3(x, y, z), NOIR = '#15100e', CASES = 4;
 const teint = (geo, couleur, motif = 0) => { // couleur par sommet, motif pris dans une planche de tissus
@@ -79,12 +80,15 @@ const PASSAGERS = [ // rangée, place (0 et 3 : hublots), allure
 ];
 const Z = [-.93, -.44, .44, .93];
 let foule = null, planche = null; // construits une fois, partagés par l'accueil et la visite
+const installer = ([r, p, o]) => assis(o).translate(-6.3 + r * .86, 1.3, Z[p]);
+// Un passager à la fois, pour ne pas bloquer la page
+export async function preparerGens() { if (foule) return; const l = []; for (const q of PASSAGERS) { l.push(installer(q)); await respirer(); } foule ??= fondre(l); await respirer(); planche ??= tissus(); await respirer(); }
 export function creerGens(siegeGeo, siegeMat) {
   const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: planche ??= tissus(), roughness: .78 }), maille = (l, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(fondre(l), mat); m.position.set(x, y, z); parent.add(m); return m; }, noeud = (parent, x, y, z) => { const n = new THREE.Group(); n.position.set(x, y, z); parent.add(n); return n; };
-  foule ??= fondre(PASSAGERS.map(([r, p, o]) => assis(o).translate(-6.3 + r * .86, 1.3, Z[p]))); g.add(new THREE.Mesh(foule, mat));
+  foule ??= fondre(PASSAGERS.map(installer)); g.add(new THREE.Mesh(foule, mat));
 
   // Le chauffeur, mains sur le volant, qui surveille ses rétroviseurs
-  const ch = noeud(g, 4.94, 1.3, -.62), sc = new THREE.Mesh(siegeGeo, siegeMat); sc.position.x = -.02; ch.add(sc); const rien = { peau: P[2], haut: '#f7f5ee', bas: '#1d2230', pose: 'volant', manches: 1 };
+  const ch = noeud(g, 4.94, 1.3, -.62), sc = new THREE.Mesh(siegeGeo, siegeMat.clone()); sc.position.x = -.02; ch.add(sc); const rien = { peau: P[2], haut: '#f7f5ee', bas: '#1d2230', pose: 'volant', manches: 1 };
   { const corps = assis(rien, true); corps.push(teint(new THREE.BoxGeometry(.01, .24, .045).rotateZ(-.12).translate(.205, .86, 0), '#8c2f1b')); [1, -1].forEach(s => corps.push(boule(.055, 1.04, s * .15, .045, .012, .04, '#1d2230', 10))); maille(corps, ch); }
   const chTete = noeud(ch, .062, 1.245, 0); maille(tete({ peau: P[2], coiffe: 'casquette', casquette: '#1d2230' }), chTete);
 

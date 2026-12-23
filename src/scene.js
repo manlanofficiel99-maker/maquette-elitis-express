@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { creerBus } from './bus.js';
 import { creerCabine } from './cabine.js';
+import { souder } from './souder.js';
+import { respirer } from './rythme.js';
 import { creerCiel, creerRoute, creerMemorial, creerMosquee, lisse } from './monde.js';
 
 // Plan de tournage : progression, position caméra, cible, focale, décalage du sujet (1 = laisser la place au texte)
@@ -23,9 +25,10 @@ const PLANS = [
 ];
 const DEDANS = [.42505, .63005];
 
-export async function creerScene(canvas, { reduit }) {
+export async function creerScene(canvas, { reduit, surPerte }) {
   const leger = Math.min(innerWidth, innerHeight) < 700 || (navigator.hardwareConcurrency || 8) <= 4;
   const rendu = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  rendu.debug.checkShaderErrors = false; // sinon la page attend la carte graphique à chaque matière
   rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.06; rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFShadowMap;
   let ratio = Math.min(devicePixelRatio || 1, leger ? 1.5 : 1.75);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .05, 900);
@@ -34,21 +37,21 @@ export async function creerScene(canvas, { reduit }) {
   const soleil = new THREE.DirectionalLight('#fff', 3); soleil.castShadow = true; soleil.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(soleil.shadow.camera, { left: -24, right: 24, top: 18, bottom: -18, near: 1, far: 120 }); soleil.shadow.bias = -.0005; soleil.shadow.normalBias = .05;
   const amb = new THREE.HemisphereLight('#fff', '#b8683a', 1); scene.add(soleil, soleil.target, amb);
   const bus = await creerBus({ leger }); scene.add(bus.groupe);
-  const cabine = creerCabine(bus.logo); scene.add(cabine);
-  const route = creerRoute({ leger, brume: scene.fog.color }); scene.add(route.groupe);
-  const memorial = creerMemorial(); memorial.scale.setScalar(.62); scene.add(memorial);
-  const mosquee = creerMosquee(); scene.add(mosquee.groupe);
+  const cabine = await creerCabine(bus.logo); await respirer(); cabine.visible = true; souder(cabine, [cabine.userData.gens.groupe]); cabine.visible = false; scene.add(cabine);
+  const route = await creerRoute({ leger, brume: scene.fog.color }); scene.add(route.groupe);
+  await respirer(); const memorial = souder(creerMemorial()); memorial.scale.setScalar(.62); scene.add(memorial);
+  await respirer(); const mosquee = creerMosquee(); souder(mosquee.groupe); scene.add(mosquee.groupe);
   // Nombre de lumières constant : deux lampes servent à la cabine puis à la mosquée, sans recalcul en route
   scene.add(bus.spot); const lampes = [0, 1].map(() => new THREE.PointLight('#ffe2b0', 0, 7, 1.6)); scene.add(...lampes);
 
   // Reflets : le ciel du moment est projeté dans la carrosserie
   const pm = new THREE.PMREMGenerator(rendu), mini = new THREE.Scene(), d2 = new THREE.Mesh(dome.geometry, dome.material), solR = new THREE.Mesh(new THREE.CircleGeometry(390, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7a4526' })); solR.position.y = -3; mini.add(d2, solR);
   let env = null, tEnv = -1;
-  const refletCiel = t => { if (Math.abs(t - tEnv) < .06) return; tEnv = t; solR.material.color.set('#94552f').multiplyScalar(Math.max(.06, 1 - etat.nuit)); const n = pm.fromScene(mini, 0, .1, 1000); scene.environment = n.texture; env?.dispose(); env = n; };
+  const refletCiel = t => { if (Math.abs(t - tEnv) < (leger ? .1 : .06) || (tEnv >= 0 && cabine.visible)) return; tEnv = t; solR.material.color.set('#94552f').multiplyScalar(Math.max(.06, 1 - etat.nuit)); const n = pm.fromScene(mini, 0, .1, 1000); scene.environment = n.texture; env?.dispose(); env = n; };
 
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3();
-  let W = 0, H = 0, p = 0, cible = 0, dist = 0, temps = 0, sx = 0, sy = 0, mx = 0, my = 0, actif = true, dernier = 0, lents = 0, vues = 0;
-  function taille() { W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return; rendu.setPixelRatio(ratio); rendu.setSize(W, H, false); cam.aspect = W / H; }
+  let W = 0, H = 0, p = 0, cible = 0, dist = 0, temps = 0, sx = 0, sy = 0, mx = 0, my = 0, actif = true, dernier = 0, lents = 0, vues = 0, perdu = false, tours = 0;
+  function taille(forcer) { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (forcer !== true && w === W && h === H)) return; W = w; H = h; rendu.setPixelRatio(ratio); rendu.setSize(W, H, false); cam.aspect = W / H; }
   const vitesse = q => 21 * lisse(.03, .16, q) * (1 - lisse(.9, .985, q));
 
   function placer(q) {
@@ -88,23 +91,31 @@ export async function creerScene(canvas, { reduit }) {
       if (dedans) { l.color.set('#ffe2b0'); l.intensity = 5; l.distance = 7; l.position.set(i ? 2.5 : -3, 3.1, 0); }
       else { l.color.set('#ffb765'); l.intensity = ecl * 130; l.distance = 38; l.position.set(xm + (i ? 9 : -5), 1.4, -11); }
     });
+    // Sur téléphone, les ombres se recalculent une image sur deux, et jamais dans la cabine
+    if (leger) rendu.shadowMap.needsUpdate = !dedans && !(++tours % 2);
     rendu.render(scene, cam);
   }
   function boucle(t) {
     if (!actif) return; requestAnimationFrame(boucle); const dt = Math.min(.05, (t - dernier) / 1000 || .016);
     // Finesse adaptée à l'appareil : on réduit la définition avant de perdre la fluidité
-    if (dernier && ++vues > 20) { if (t - dernier > 30) lents++; if (vues > 80) { if (lents > 30 && ratio > .75) { ratio = Math.max(.75, ratio * .8); taille(); } vues = 0; lents = 0; } }
-    dernier = t; image(dt);
+    if (dernier && ++vues > 20) { if (t - dernier > 30) lents++; if (vues > 80) { if (lents > 30 && ratio > .75) { ratio = Math.max(.75, ratio * .8); taille(true); } vues = 0; lents = 0; } }
+    dernier = t; if (!perdu) image(dt);
   }
-  taille(); addEventListener('resize', taille);
+  taille(); addEventListener('resize', taille); new ResizeObserver(taille).observe(canvas);
   if (!reduit && matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
   await document.fonts.ready; 
   // Premier rendu complet : textures et matières prêtes avant le premier défilement
-  image(.016); const filtres = [];
+  await respirer(); etat.regler(0); refletCiel(0); await respirer(); const filtres = [];
   [bus.groupe, cabine, memorial, mosquee.groupe].forEach(o => { o.visible = true; });
   scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; filtres.push(o); } });
-  rendu.compile(scene, cam); rendu.render(scene, cam); filtres.forEach(o => { o.frustumCulled = true; });
-  image(.016); requestAnimationFrame(boucle);
+  // La carte graphique prépare les matières de son côté, puis reçoit images et objets un par un
+  await rendu.compileAsync(scene, cam); const cartes = new Set(); scene.traverse(o => [o.material].flat().forEach(m => { if (m) for (const c of ['map', 'roughnessMap', 'emissiveMap']) if (m[c]) cartes.add(m[c]); })); for (const c of cartes) { rendu.initTexture(c); await respirer(); }
+  const objets = scene.children.filter(o => !o.isLight && o !== soleil.target), voyants = objets.map(o => o.visible); objets.forEach(o => { o.visible = false; });
+  for (const o of objets) { const l = o.children.length > 4 ? o.children : [o], v = l.map(x => x.visible); o.visible = true; if (l !== o.children) { rendu.render(scene, cam); await respirer(); } else { l.forEach(x => { x.visible = false; }); for (let i = 0; i < l.length; i += 12) { for (let k = i; k < i + 12 && k < l.length; k++) l[k].visible = v[k]; rendu.render(scene, cam); await respirer(); for (let k = i; k < i + 12 && k < l.length; k++) l[k].visible = false; } l.forEach((x, k) => { x.visible = v[k]; }); } o.visible = false; }
+  objets.forEach((o, i) => { o.visible = voyants[i]; }); filtres.forEach(o => { o.frustumCulled = true; });
+  rendu.shadowMap.autoUpdate = !leger; tours = 1; image(.016); requestAnimationFrame(boucle);
+  // Le téléphone peut retirer la carte graphique à la page : on montre la photo, puis la 3D revient
+  canvas.addEventListener('webglcontextrestored', () => { tEnv = -1; perdu = false; surPerte?.(false); }); canvas.addEventListener('webglcontextlost', () => { perdu = true; surPerte?.(true); });
   return {
     aller: q => { cible = q; },
     activer(o) { if (o === actif) return; actif = o; if (o) { dernier = 0; requestAnimationFrame(boucle); } },

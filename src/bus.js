@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { souder } from './souder.js';
+import { respirer } from './rythme.js';
 import logoSrc from './logo.webp';
 import gazelleSrc from './gazelle.webp';
 import texteSrc from './texte.webp';
@@ -166,12 +168,13 @@ export async function creerBus({ leger }) {
   const noir = new THREE.MeshStandardMaterial({ color: '#0b0a09', roughness: .9 });
   const chrome = new THREE.MeshStandardMaterial({ color: '#e4e4e2', metalness: 1, roughness: .16 });
   const pneu = new THREE.MeshStandardMaterial({ color: '#17161a', roughness: .85 });
-  const mAv = mat(face(img, true)), mAr = mat(face(img, false));
-  const carrosserie = new THREE.Mesh(coque(), [mAv, mAr, peinture, noir, mat(flanc(img, true, res), true), mat(flanc(img, false, res), true)]);
+  await respirer(); const mAv = mat(face(img, true)); await respirer(); const mAr = mat(face(img, false)); await respirer(); const mD = mat(flanc(img, true, res), true); await respirer(); const mG = mat(flanc(img, false, res), true); await respirer();
+  const carrosserie = new THREE.Mesh(coque(), [mAv, mAr, peinture, noir, mD, mG]);
   carrosserie.castShadow = true; g.add(carrosserie);
   const ame = new THREE.Mesh(new THREE.BoxGeometry(12.6, 2.6, 1.6), noir); ame.position.set(-.5, 1.8, 0); g.add(ame);
   const clim = new THREE.Mesh(new THREE.CapsuleGeometry(.6, 3.2, 6, 18), peinture); clim.rotation.z = Math.PI / 2; clim.scale.set(.28, 1, 1.3); clim.position.set(-2, 3.72, 0); g.add(clim);
 
+  await respirer();
   // Roues
   const roues = [];
   const profil = [[.3, -.15], [.44, -.17], [R_ROUE - .02, -.15], [R_ROUE, -.1], [R_ROUE, .1], [R_ROUE - .02, .15], [.44, .17], [.33, .15]].map(p => new THREE.Vector2(...p));
@@ -182,10 +185,11 @@ export async function creerBus({ leger }) {
     const r = new THREE.Group(), t = new THREE.Mesh(gP, pneu); t.castShadow = true; r.add(t);
     const j = new THREE.Group(); j.add(new THREE.Mesh(gJ, chrome));
     for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, o = new THREE.Mesh(gT, noir); o.position.set(Math.cos(a) * .235, Math.sin(a) * .235, .045); const b = new THREE.Mesh(gB, chrome); b.position.set(Math.cos(a + .3) * .165, Math.sin(a + .3) * .165, .05); j.add(o, b); }
-    chrome.side = THREE.DoubleSide; if (s < 0) j.rotation.y = Math.PI; r.add(j);
+    chrome.side = THREE.DoubleSide; if (s < 0) j.rotation.y = Math.PI; r.add(j); souder(r);
     r.position.set(x - 7.5, R_ROUE, s * 1.06); g.add(r); roues.push(r);
   }));
 
+  await respirer();
   // Rétroviseurs en « cornes » et pare-buffle chromé
   const tube = (pts, r, m, seg = 28) => { const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, 10), m); t.castShadow = true; g.add(t); return t; };
   [1, -1].forEach(s => {
@@ -209,9 +213,13 @@ export async function creerBus({ leger }) {
   const oc = toile(256, 64), og = oc.getContext('2d'); og.filter = 'blur(9px)'; og.fillStyle = '#000'; og.fillRect(20, 18, 216, 28);
   const ombre = new THREE.Mesh(new THREE.PlaneGeometry(17.6, 4.6), new THREE.MeshBasicMaterial({ map: tex(oc), transparent: true, opacity: .75, depthWrite: false })); ombre.rotation.x = -Math.PI / 2; ombre.position.y = .035; ombre.renderOrder = 1; g.add(ombre);
 
+  // Les six roues : trois identiques par côté, dessinées ensemble
+  const trains = [1, -1].map(s => { const l = roues.filter(r => Math.sign(r.position.z) === s); return { l, lots: l[0].children.filter(o => o.isMesh).map(o => { const i = new THREE.InstancedMesh(o.geometry, o.material.clone(), l.length); i.castShadow = o.castShadow; i.frustumCulled = false; return i; }) }; });
+  const rouler = d => trains.forEach(({ l, lots }) => l.forEach((r, k) => { r.rotation.z -= d / R_ROUE; r.updateMatrix(); lots.forEach(i => { i.setMatrixAt(k, r.matrix); i.instanceMatrix.needsUpdate = true; }); }));
+  roues.forEach(r => r.removeFromParent()); await respirer(); souder(g); trains.forEach(t => g.add(...t.lots)); rouler(0);
   return {
     groupe: g, logo, spot,
-    tourner: d => roues.forEach(r => { r.rotation.z -= d / R_ROUE; }),
+    tourner: rouler,
     nuit: k => { lum.forEach(m => { m.emissiveIntensity = .15 + k * 1.5; }); halos.forEach(h => { h.material.opacity = .12 + k * .88; }); spot.intensity = k * 260; }
   };
 }

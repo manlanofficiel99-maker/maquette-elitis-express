@@ -1,20 +1,23 @@
 import * as THREE from 'three';
 import { creerCabine } from './cabine.js';
 import logoSrc from './logo.webp';
+import { souder } from './souder.js';
+import { respirer } from './rythme.js';
 // Vue à 360° depuis un siège : une image sur deux quand le regard est immobile, aucune hors de l'écran.
 const PLACES = [['Côté hublot', [-2.05, 2.84, .9], -76, -9], ['Côté couloir', [-2.05, 2.84, -.42], -94, -9], ['Au fond du car', [-6.5, 2.86, 0], -90, -8], ['Près du chauffeur', [4.35, 2.8, .42], -44, -11]];
 const REPERES = [{ nom: 'Votre hôtesse', texte: 'Une hôtesse vous accueille et sert le repas à votre place.', p: [0, 0, 0] }, { nom: 'Les écrans', texte: 'Quatre écrans à bord pour voir des films pendant le trajet.', p: [4.85, 3.14, 0] }, { nom: 'Le repas servi', texte: 'Un repas, une boisson chaude et une boisson fraîche sont compris dans le billet.', p: [-1.5, 2.2, .8] }, { nom: 'Les porte-bagages', texte: 'Votre bagage à main reste au-dessus de vous.', p: [.9, 3.12, -.72] }, { nom: 'Le chauffeur', texte: 'Deux chauffeurs se relaient, sans arrêt en cours de route.', p: [5.14, 2.12, -.5] }];
-function creerDecor(logo) {
-  const scene = new THREE.Scene(), cabine = creerCabine(logo); cabine.visible = true; const [repas, repas2] = cabine.children.slice(-2); cabine.children.forEach(o => { if (o.position.z > 1.1 && Math.abs(o.position.x + 1.84) < .05) o.visible = false; }); repas.position.set(-1.52, 2.1, .88); repas2.position.set(-1.52, 2.1, -.44); scene.add(cabine);
+async function creerDecor(logo) {
+  const scene = new THREE.Scene(), cabine = await creerCabine(logo); await respirer(); cabine.visible = true; const [repas, repas2] = cabine.children.slice(-2); cabine.children.forEach(o => { if (o.position.z > 1.1 && Math.abs(o.position.x + 1.84) < .05) o.visible = false; }); repas.position.set(-1.52, 2.1, .88); repas2.position.set(-1.52, 2.1, -.44); await respirer(); souder(cabine, [cabine.userData.gens.groupe]); scene.add(cabine);
   // La route, vue du poste de conduite
   const cr = document.createElement('canvas'); cr.width = 256; cr.height = 512; const gr = cr.getContext('2d'); gr.fillStyle = '#4a4644'; gr.fillRect(0, 0, 256, 512); for (let i = 0; i < 2600; i++) { gr.fillStyle = `rgb(${i % 2 ? '255 240 220' : '0 0 0'} / .07)`; gr.fillRect(Math.random() * 256, Math.random() * 512, 2, 2); } gr.fillStyle = '#efe9dc'; gr.fillRect(8, 0, 6, 512); gr.fillRect(242, 0, 6, 512); gr.fillRect(124, 0, 8, 210);
   const tr = new THREE.CanvasTexture(cr); tr.colorSpace = THREE.SRGBColorSpace; tr.wrapT = THREE.RepeatWrapping; tr.repeat.set(1, 30); tr.anisotropy = 8; const route = new THREE.Mesh(new THREE.PlaneGeometry(8, 300), new THREE.MeshBasicMaterial({ map: tr })); route.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); route.position.set(60, 0, -1.9); scene.add(route);
   const gens = cabine.userData.gens;
+  await respirer();
   // Paysage de savane vu par les vitres
   const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d'), ciel = g.createLinearGradient(0, 0, 0, 512); [[0, '#5f9bd0'], [.4, '#bcd9e6'], [.52, '#ffe3b5'], [.535, '#c98a4e'], [.7, '#a85a30'], [1, '#8a4526']].forEach(a => ciel.addColorStop(...a)); g.fillStyle = ciel; g.fillRect(0, 0, 2048, 512);
   let h = 7; const alea = () => (h = h * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) { const x = alea() * 2048, t = 4 + alea() ** 3 * 30, y = 270 + t * .5; g.fillStyle = `hsl(${70 + alea() * 40} ${28 + alea() * 18}% ${20 + alea() * 14}%)`; g.fillRect(x - .7, y - t * .7, 1.6, t * .8); [[0, -1, .62], [-.45, -.8, .42], [.45, -.82, .42]].forEach(([a, b, r]) => { g.beginPath(); g.ellipse(x + a * t, y + b * t, r * t, r * t * .55, 0, 0, 7); g.fill(); }); }
   for (let i = 0; i < 900; i++) { const y = 276 + alea() ** 2 * 200, l = 3 + (y - 270) * .28; g.fillStyle = `hsl(${32 + alea() * 38} ${40 + alea() * 20}% ${26 + alea() * 16}% / .5)`; g.beginPath(); g.ellipse(alea() * 2048, y, l, l * .22, 0, 0, 7); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 40, 20), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, toneMapped: false })); dome.position.y = 2.6; scene.add(dome);
+  await respirer(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 40, 20), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, toneMapped: false })); dome.position.y = 2.6; scene.add(dome);
   const soleil = new THREE.DirectionalLight('#fff0d2', 2.1); soleil.position.set(8, 14, 20); const ciel2 = new THREE.HemisphereLight('#fff', '#e9d2b4', 1.9), lampes = []; scene.add(ciel2, soleil); [-4.5, 0, 3.4].forEach(x => { const l = new THREE.PointLight('#ffe2b0', 4, 7, 1.6); l.position.set(x, 3.1, 0); lampes.push(l); scene.add(l); });
   // La nuit : ciel bleu sombre et étoiles, lumière dorée dans la cabine, liseré bleu, phares sur la route
   const et = new Float32Array(1500); for (let i = 0; i < 500; i++) { const a = alea() * 6.283, h2 = .06 + alea() ** 1.6 * 1.2; et.set([Math.cos(a) * Math.cos(h2) * 190, 2.6 + Math.sin(h2) * 190, Math.sin(a) * Math.cos(h2) * 190], i * 3); } const gE = new THREE.BufferGeometry(); gE.setAttribute('position', new THREE.BufferAttribute(et, 3)); const etoiles = new THREE.Points(gE, new THREE.PointsMaterial({ color: '#fff', size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); scene.add(etoiles);
@@ -24,11 +27,11 @@ function creerDecor(logo) {
   return { scene, cabine, gens, nuit, rouler: t => { tr.offset.y = t * 1.9 % 1; } };
 }
 // Pour la promenade : tout suit le défilement, l'hôtesse compris
-export async function decorCabine() { const logo = new Image(); logo.src = logoSrc; await logo.decode(); const { scene, gens, nuit, rouler } = creerDecor(logo); gens.entrer(2.6); return { scene, maj(t, dt, vers, x, k) { gens.appeler(x); gens.animer(t, dt, vers); nuit(k); rouler(t); } }; }
+export async function decorCabine() { const logo = new Image(); logo.src = logoSrc; await logo.decode(); const { scene, gens, nuit, rouler } = await creerDecor(logo); gens.entrer(2.6); return { scene, maj(t, dt, vers, x, k) { gens.appeler(x); gens.animer(t, dt, vers); nuit(k); rouler(t); } }; }
 export async function creerSiege(canvas, { reduit }) {
   const logo = new Image(); logo.src = logoSrc; await logo.decode();
   const rendu = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' }); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.08;
-  const { scene, gens, rouler } = creerDecor(logo), cam = new THREE.PerspectiveCamera(66, 1, .05, 400);
+  const { scene, gens, rouler } = await creerDecor(logo), cam = new THREE.PerspectiveCamera(66, 1, .05, 400);
   // L'hôtesse remonte l'allée jusqu'à votre place
   const VERS = [.3, .5, -3.5, 2.4]; let temps = 0, tour = 0; gens.entrer(reduit ? VERS[0] : 3.7); gens.appeler(VERS[0]);
   let W = 1, H = 1, lac = PLACES[0][2], tan = PLACES[0][3], cl = lac, ct = tan, sale = true; const pos = new THREE.Vector3(...PLACES[0][1]), but = pos.clone(), v = new THREE.Vector3();

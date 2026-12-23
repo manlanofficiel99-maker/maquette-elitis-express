@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { souder } from './souder.js';
+import { respirer } from './rythme.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 let graine = 7; const al = (a = 0, b = 1) => { graine = (graine * 16807) % 2147483647; return a + (b - a) * graine / 2147483647; };
@@ -50,7 +52,7 @@ export function creerCiel() {
 export const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ---------- Route, sol, savane ----------
-export function creerRoute({ leger, brume }) {
+export async function creerRoute({ leger, brume }) {
   const g = new THREE.Group(), TUILE = 320, defile = [];
   const std = o => new THREE.MeshStandardMaterial({ roughness: 1, ...o });
   // Latérite
@@ -58,6 +60,7 @@ export function creerRoute({ leger, brume }) {
   for (let i = 0; i < 5200; i++) { const r = al(.6, i % 60 ? 3 : 34), a = i % 60 ? .3 : .1; k.fillStyle = ['rgba(120,58,28,A)', 'rgba(214,140,84,A)', 'rgba(150,120,60,A)'][i % 3].replace('A', a); const x = al(0, 512), y = al(0, 512); for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) { if (Math.abs(x + dx - 256) > 300 || Math.abs(y + dy - 256) > 300) continue; k.beginPath(); k.arc(x + dx, y + dy, r, 0, 7); k.fill(); } }
   const tx = (cv, x, y) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = 8; return t; };
   const tSol = tx(c, 640 / 14, 640 / 14), sol = new THREE.Mesh(new THREE.PlaneGeometry(640, 640), std({ map: tSol })); sol.rotation.x = -Math.PI / 2; sol.position.y = -.02; sol.receiveShadow = true; g.add(sol); defile.push([tSol, 14]);
+  await respirer();
   // Bitume (bus dans la voie de droite, axe en z = -1,9)
   const r = toile(1024, 512), q = r.getContext('2d'); q.clearRect(0, 0, 1024, 512); q.fillStyle = '#4a4543'; q.fillRect(0, 26, 1024, 460);
   for (let i = 0; i < 9000; i++) { q.fillStyle = `rgba(${al() > .5 ? '150,135,120' : '10,8,8'},.16)`; q.fillRect(al(0, 1024), al(26, 486), 2, 2); }
@@ -66,6 +69,7 @@ export function creerRoute({ leger, brume }) {
   q.fillStyle = 'rgba(245,240,225,.85)'; q.fillRect(0, 252, 512, 8); q.fillRect(0, 48, 1024, 6); q.fillRect(0, 458, 1024, 6);
   const tR = tx(r, 640 / 12, 1), route = new THREE.Mesh(new THREE.PlaneGeometry(640, 8.6), std({ map: tR, transparent: true, roughness: .82 })); route.rotation.x = -Math.PI / 2; route.position.set(0, 0, -1.9); route.receiveShadow = true; g.add(route); defile.push([tR, 12]);
 
+  await respirer();
   // Modèles de végétation
   const acacia = () => mergeGeometries([peint(branche([0, 0, 0], [.2, 2.4, 0], .2, .13), '#5b4030'), ...[[1.6, 4.1, .5], [-1.3, 4.2, .7], [.3, 4.3, -1.5]].map(p => peint(branche([.2, 2.3, 0], p, .11, .05), '#5b4030')),
     ...[[1.5, 4.35, .4, 1.9], [-1.4, 4.5, .7, 1.7], [.2, 4.6, -1.3, 1.9], [.1, 4.95, .1, 1.7]].map(([x, y, z, s]) => peint(brouille(new THREE.IcosahedronGeometry(1, 2), .16).scale(s, s * .33, s).translate(x, y, z), '#66802f', .2))]);
@@ -79,17 +83,19 @@ export function creerRoute({ leger, brume }) {
   const mv = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }), tuiles = [new THREE.Group(), new THREE.Group()], m4 = new THREE.Matrix4(), o = new THREE.Object3D(), f = leger ? .5 : 1;
   const sols = { proche: () => (al() > .45 ? al(40, 60) : -al(12, 40)), loin: () => (al() > .5 ? al(40, 130) : -al(34, 130)) };
   const semer = (geo, n, z, smin, smax, ombre) => { const mt = Array.from({ length: n }, (_, i) => { o.position.set(typeof z === 'function' ? al(0, TUILE) : i * TUILE / n, 0, typeof z === 'function' ? z() : z); o.rotation.y = typeof z === 'function' ? al(0, 6.28) : 0; o.scale.setScalar(al(smin, smax)); o.updateMatrix(); return o.matrix.clone(); }); tuiles.forEach(t => { const im = new THREE.InstancedMesh(geo, mv, n); mt.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = !!ombre; im.frustumCulled = false; t.add(im); }); };
-  semer(acacia(), 26 * f | 0, sols.proche, .8, 1.4, true); semer(acacia(), 70 * f | 0, sols.loin, .9, 1.7); semer(karite(), 20 * f | 0, sols.proche, .8, 1.5, true); semer(karite(), 80 * f | 0, sols.loin, .8, 1.8);
-  semer(baobab(), 7, () => (al() > .5 ? al(44, 70) : -al(20, 70)), .9, 1.5, true); semer(case_(), 9, () => (al() > .5 ? al(44, 70) : -al(26, 70)), .9, 1.3); semer(termite(), 24, sols.proche, .6, 1.3, true);
-  semer(herbe(), 900 * f | 0, () => (al() > .5 ? al(3.2, 24) : -al(7.2, 28)), .7, 1.7); semer(poteau(), 8, -10.5, 1, 1);
+  await respirer(); semer(acacia(), 26 * f | 0, sols.proche, .8, 1.4, true); await respirer(); semer(acacia(), 70 * f | 0, sols.loin, .9, 1.7); await respirer(); semer(karite(), 20 * f | 0, sols.proche, .8, 1.5, true); await respirer(); semer(karite(), 80 * f | 0, sols.loin, .8, 1.8);
+  await respirer(); semer(baobab(), 7, () => (al() > .5 ? al(44, 70) : -al(20, 70)), .9, 1.5, true); await respirer(); semer(case_(), 9, () => (al() > .5 ? al(44, 70) : -al(26, 70)), .9, 1.3); await respirer(); semer(termite(), 24, sols.proche, .6, 1.3, true);
+  await respirer(); semer(herbe(), 900 * f | 0, () => (al() > .5 ? al(3.2, 24) : -al(7.2, 28)), .7, 1.7); await respirer(); semer(poteau(), 8, -10.5, 1, 1);
   tuiles.forEach(t => g.add(t));
   // Fils électriques
   const pts = []; for (let i = -8; i < 8; i++) for (const dz of [-.8, .8]) for (let j = 0; j < 8; j++) for (const u of [j / 8, (j + 1) / 8]) pts.push(new THREE.Vector3((i + u) * 40, 7.55 - 1.1 * 4 * u * (1 - u), -10.5 + dz));
   const fils = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2b211b', transparent: true, opacity: .55 })); fils.frustumCulled = false; g.add(fils);
 
+  await respirer();
   // Falaises lointaines, dans l'esprit des reliefs de Banfora
-  const loin = new THREE.Group(); for (let i = 0; i < 26; i++) { const h = al(7, 20), geo = brouille(new THREE.CylinderGeometry(al(14, 30), al(26, 48), h, 11, 2), .07); const m = new THREE.Mesh(peint(geo, '#8e5a44', .06), mv); m.position.set(-300 + i * 24 + al(-8, 8), h / 2 - 1, (i % 2 ? 1 : -1) * al(170, 230)); loin.add(m); } g.add(loin);
+  const loin = new THREE.Group(); for (let i = 0; i < 26; i++) { const h = al(7, 20), geo = brouille(new THREE.CylinderGeometry(al(14, 30), al(26, 48), h, 11, 2), .07); const m = new THREE.Mesh(peint(geo, '#8e5a44', .06), mv); m.position.set(-300 + i * 24 + al(-8, 8), h / 2 - 1, (i % 2 ? 1 : -1) * al(170, 230)); loin.add(m); } souder(loin); loin.children[0].material = mv.clone(); g.add(loin);
 
+  await respirer();
   // Poussière soulevée par le bus
   const N = leger ? 90 : 220, pos = new Float32Array(N * 3), ph = Array.from({ length: N }, () => [al(), al(-1, 1), al(.3, 1)]);
   const pc = toile(64, 64), pg = pc.getContext('2d'), rg = pg.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,255,255,.5)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); pg.fillStyle = rg; pg.fillRect(0, 0, 64, 64);

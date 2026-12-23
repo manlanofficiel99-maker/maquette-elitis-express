@@ -12,22 +12,28 @@ const reduit = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const voyage = $('.voyage'), chapitres = $$('.chapitre').map(e => ({ e, de: +e.dataset.de, a: +e.dataset.a }));
 const km = $('#km'), avance = $('#avance'), mobile = $('#mobile'), entete = $('#entete'), flottant = $('#flottant'), DISTANCE = 356;
 const figures = $$('.service figure'); let scene = null, force = null, accueilPret = null;
-const progression = () => { const r = voyage.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
+const ecran = $('.ecran'), vus = new Map(); let hauteur = innerHeight, places = {}, largeur = innerWidth, repere = null; const sections = $$('main > section');
+const mesurer = () => { const y = scrollY, lire = e => { const r = e.getBoundingClientRect(); return [r.top + y, r.bottom + y]; }; hauteur = ecran.clientHeight || innerHeight; places = { voyage: lire(voyage), resa: lire($('#reservation')), contact: lire($('#contact')), visite: lire($($('#visite').classList.contains('vp') ? '#visite' : '#v-coque')), galerie: lire($('#galerie')), figures: figures.map(lire), sections: sections.map(lire) }; defiler(); };
+// Téléphone tourné : on retrouve l'endroit exact où l'on était
+const part = ([a, b]) => Math.max(1, b - a - (b - a > hauteur * 1.5 ? hauteur : 0));
+const tourner = () => { const r = repere; requestAnimationFrame(() => { largeur = innerWidth; mesurer(); if (r) { const s = places.sections[r.i]; scrollTo({ top: s[0] + r.k * part(s), behavior: 'instant' }); } }); };
+const progression = () => { const [a, b] = places.voyage; return Math.min(1, Math.max(0, (scrollY - a) / (b - a - hauteur))); };
+const basculer = (e, c, o) => { const k = vus.get(e) || {}; if (k[c] === o) return false; k[c] = o; vus.set(e, k); e.classList.toggle(c, o); return true; };
 function defiler() {
   const p = force ?? progression();
-  chapitres.forEach(c => { const l = p >= c.de && p <= c.a; c.e.classList.toggle('la', l); c.e.inert = !l && !leger; });
-  km.textContent = Math.round(p * DISTANCE); avance.style.transform = `scaleX(${p})`; mobile.style.left = p * 100 + '%';
-  racine.classList.toggle('parti', p > .015); scene?.aller(p);
-  const bas = voyage.getBoundingClientRect().bottom; entete.classList.toggle('plein', bas < 80);
-  const f = $('#reservation').getBoundingClientRect(), c = $('#contact').getBoundingClientRect(), v = $('#v-coque').getBoundingClientRect(), g = $('#galerie').getBoundingClientRect(); flottant.classList.toggle('la', bas < innerHeight * .3 && !(f.top < innerHeight && f.bottom > 0) && c.top > innerHeight && !(v.top < innerHeight * .8 && v.bottom > innerHeight * .4) && !(g.top < innerHeight * .3 && g.bottom > innerHeight * .6));
-  if (!reduit && bas < innerHeight) figures.forEach(g => { const r = g.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) g.firstElementChild.style.setProperty('--par', -14 * (r.bottom / (innerHeight + r.height)) + '%'); });
+  chapitres.forEach(c => { const l = p >= c.de && p <= c.a; if (basculer(c.e, 'la', l)) c.e.inert = !l && !leger; });
+  const y = scrollY, h = innerHeight; if (innerWidth === largeur) { const i = places.sections.findLastIndex(s => s[0] <= y + 1); if (i >= 0) repere = { i, k: (y - places.sections[i][0]) / part(places.sections[i]) }; } const bas = places.voyage[1] - y; scene?.aller(p); basculer(racine, 'parti', p > .015);
+  if (bas > 0) { const k = String(Math.round(p * DISTANCE)); if (km.textContent !== k) km.textContent = k; avance.style.transform = `scaleX(${p})`; mobile.style.transform = `translateX(${p * 100}%)`; }
+  basculer(entete, 'plein', bas < 80);
+  const dans = ([a, b], t, u) => a - y < t && b - y > u; basculer(flottant, 'la', bas < h * .3 && !dans(places.resa, h, 0) && places.contact[0] - y > h && !dans(places.visite, h * .8, h * .4) && !dans(places.galerie, h * .3, h * .6));
+  if (!reduit && bas < h) figures.forEach((g, i) => { const r = places.figures[i]; if (dans(r, h, 0)) g.firstElementChild.style.setProperty('--par', -14 * ((r[1] - y) / (hauteur + r[1] - r[0])) + '%'); });
 }
-addEventListener('scroll', defiler, { passive: true }); addEventListener('resize', defiler); defiler();
+addEventListener('scroll', defiler, { passive: true }); addEventListener('resize', () => innerWidth !== largeur ? tourner() : mesurer()); new ResizeObserver(mesurer).observe(document.body); mesurer();
 // Une photo ne sert que si la 3D ne vient pas : version légère ou appareil sans 3D
 const photoDepart = () => { const i = $('#secours'); i.srcset = i.dataset.srcset; i.src = i.dataset.src; i.hidden = false; }; if (leger) photoDepart();
 // La 3D n'arrive qu'une fois la page affichée et utilisable ; en mode léger, elle ne se charge pas
 const pageAffichee = new Promise(ok => { const fin = () => (window.requestIdleCallback || setTimeout)(ok, { timeout: 1500 }); document.readyState === 'complete' ? fin() : addEventListener('load', fin, { once: true }); });
-if (!leger) pageAffichee.then(() => charger(FICHIERS.scene, 'ElitisScene')).then(m => m.creerScene($('#scene'), { reduit })).then(s => {
+if (!leger) pageAffichee.then(() => charger(FICHIERS.scene, 'ElitisScene')).then(m => m.creerScene($('#scene'), { reduit, surPerte: o => { racine.classList.toggle('sans3d', o); racine.classList.toggle('pret', !o); if (o) photoDepart(); else $('#secours').hidden = true; } })).then(s => {
   scene = s; s.aller(force ?? progression()); racine.classList.add('pret'); accueilPret?.();
   let visible = true; const maj = () => s.activer(visible && !document.hidden);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; maj(); }).observe(voyage); document.addEventListener('visibilitychange', maj);
