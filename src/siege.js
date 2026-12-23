@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { creerCabine } from './cabine.js';
 import logoSrc from './logo.webp';
 import { souder } from './souder.js';
+import { NETTETE } from './appareil.js';
 import { respirer } from './rythme.js';
 // Vue à 360° depuis un siège : une image sur deux quand le regard est immobile, aucune hors de l'écran.
 const PLACES = [['Côté hublot', [-2.05, 2.84, .9], -76, -9], ['Côté couloir', [-2.05, 2.84, -.42], -94, -9], ['Au fond du car', [-6.5, 2.86, 0], -90, -8], ['Près du chauffeur', [4.35, 2.8, .42], -44, -11]];
@@ -10,7 +11,7 @@ async function creerDecor(logo) {
   const scene = new THREE.Scene(), cabine = await creerCabine(logo); await respirer(); cabine.visible = true; const [repas, repas2] = cabine.children.slice(-2); cabine.children.forEach(o => { if (o.position.z > 1.1 && Math.abs(o.position.x + 1.84) < .05) o.visible = false; }); repas.position.set(-1.52, 2.1, .88); repas2.position.set(-1.52, 2.1, -.44); await respirer(); souder(cabine, [cabine.userData.gens.groupe]); scene.add(cabine);
   // La route, vue du poste de conduite
   const cr = document.createElement('canvas'); cr.width = 256; cr.height = 512; const gr = cr.getContext('2d'); gr.fillStyle = '#4a4644'; gr.fillRect(0, 0, 256, 512); for (let i = 0; i < 2600; i++) { gr.fillStyle = `rgb(${i % 2 ? '255 240 220' : '0 0 0'} / .07)`; gr.fillRect(Math.random() * 256, Math.random() * 512, 2, 2); } gr.fillStyle = '#efe9dc'; gr.fillRect(8, 0, 6, 512); gr.fillRect(242, 0, 6, 512); gr.fillRect(124, 0, 8, 210);
-  const tr = new THREE.CanvasTexture(cr); tr.colorSpace = THREE.SRGBColorSpace; tr.wrapT = THREE.RepeatWrapping; tr.repeat.set(1, 30); tr.anisotropy = 8; const route = new THREE.Mesh(new THREE.PlaneGeometry(8, 300), new THREE.MeshBasicMaterial({ map: tr })); route.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); route.position.set(60, 0, -1.9); scene.add(route);
+  const tr = new THREE.CanvasTexture(cr); tr.colorSpace = THREE.SRGBColorSpace; tr.wrapT = THREE.RepeatWrapping; tr.repeat.set(1, 30); tr.anisotropy = NETTETE; const route = new THREE.Mesh(new THREE.PlaneGeometry(8, 300), new THREE.MeshBasicMaterial({ map: tr })); route.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); route.position.set(60, 0, -1.9); scene.add(route);
   const gens = cabine.userData.gens;
   await respirer();
   // Paysage de savane vu par les vitres

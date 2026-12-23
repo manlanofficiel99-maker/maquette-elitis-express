@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { souder } from './souder.js';
+import { petit, NETTETE, simplifier } from './appareil.js';
 import { respirer } from './rythme.js';
 import logoSrc from './logo.webp';
 import gazelleSrc from './gazelle.webp';
@@ -13,7 +14,7 @@ const CHAMPAGNE = '#b7a88b';
 
 const charger = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const tex = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const tex = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = NETTETE; return t; };
 const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Les trois cartes (couleur, matière, lumière) partagent le même tracé en mètres.
@@ -163,8 +164,9 @@ export async function creerBus({ leger }) {
   const [logo, gazelle, texte] = await Promise.all([logoSrc, gazelleSrc, texteSrc].map(charger));
   const img = { logo, gazelle, texte }, res = leger ? 2048 : 4096;
   const g = new THREE.Group(), lum = [];
-  const mat = (t, coupe) => { const m = new THREE.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.mat, metalnessMap: t.mat, roughness: 1, metalness: 1, clearcoat: leger ? 0 : .7, clearcoatRoughness: .08, emissive: '#fff', emissiveMap: t.emi, emissiveIntensity: 0, alphaTest: coupe ? .5 : 0 }); lum.push(m); return m; };
-  const peinture = new THREE.MeshPhysicalMaterial({ color: '#c3b596', metalness: .45, roughness: .32, clearcoat: leger ? 0 : .7, clearcoatRoughness: .08 });
+  const Peinture = petit ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial, vernis = petit ? {} : { clearcoat: leger ? 0 : .7, clearcoatRoughness: .08 };
+  const mat = (t, coupe) => { const m = new Peinture({ map: t.map, roughnessMap: t.mat, metalnessMap: t.mat, roughness: 1, metalness: 1, ...vernis, emissive: '#fff', emissiveMap: t.emi, emissiveIntensity: 0, alphaTest: coupe ? .5 : 0 }); lum.push(m); return m; };
+  const peinture = new Peinture({ color: '#c3b596', metalness: .45, roughness: .32, ...vernis });
   const noir = new THREE.MeshStandardMaterial({ color: '#0b0a09', roughness: .9 });
   const chrome = new THREE.MeshStandardMaterial({ color: '#e4e4e2', metalness: 1, roughness: .16 });
   const pneu = new THREE.MeshStandardMaterial({ color: '#17161a', roughness: .85 });
@@ -216,7 +218,7 @@ export async function creerBus({ leger }) {
   // Les six roues : trois identiques par côté, dessinées ensemble
   const trains = [1, -1].map(s => { const l = roues.filter(r => Math.sign(r.position.z) === s); return { l, lots: l[0].children.filter(o => o.isMesh).map(o => { const i = new THREE.InstancedMesh(o.geometry, o.material.clone(), l.length); i.castShadow = o.castShadow; i.frustumCulled = false; return i; }) }; });
   const rouler = d => trains.forEach(({ l, lots }) => l.forEach((r, k) => { r.rotation.z -= d / R_ROUE; r.updateMatrix(); lots.forEach(i => { i.setMatrixAt(k, r.matrix); i.instanceMatrix.needsUpdate = true; }); }));
-  roues.forEach(r => r.removeFromParent()); await respirer(); souder(g); trains.forEach(t => g.add(...t.lots)); rouler(0);
+  roues.forEach(r => r.removeFromParent()); await respirer(); simplifier(g); souder(g); trains.forEach(t => g.add(...t.lots)); rouler(0); simplifier(g);
   return {
     groupe: g, logo, spot,
     tourner: rouler,

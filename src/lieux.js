@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { decorCabine } from './siege.js';
+import { petit, regler, NETTETE } from './appareil.js';
 import { rythmer } from './rythme.js';
 // La promenade : des photos reconstruites en relief, le tour du car, puis la cabine 3D. Tout dépend d'une seule valeur, le défilement.
 const B = (v, a, b) => Math.min(b, Math.max(a, v)), doux = t => { t = B(t, 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k;
@@ -15,28 +16,29 @@ export const PHOTOS = {
   interieur: { fuite: [.552, .478], mur: [.495, .42, .605, .57], loin: 14, t: .5, plans: [[[[-.2, .62], [.18, .6], [.27, .7], [.28, 1.2], [-.2, 1.2]], [1.35]], [[[.24, .54], [.45, .52], [.46, .72], [.4, 1.1], [.24, 1.1]], [2.3]], [[[.64, .53], [.84, .52], [.84, 1.1], [.68, 1.1]], [2.3]], [[[.77, .62], [1.2, .58], [1.2, 1.2], [.77, 1.2]], [1.35]]], de: [.5, .52], vers: [.55, .5], mob: [[.5, .5], [.55, .5]], cible: [.552, .5], pas: .085 }
 };
 const dedans = (u, v, P) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > v !== P[j][1] > v && u < (P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) d = !d; return d; };
-function relief(f, r) { // maillage de la photo, chaque point posé à sa distance
-  const NX = 220, NY = 150, bord = .1, pos = new Float32Array((NX + 1) * (NY + 1) * 3), uv = new Float32Array((NX + 1) * (NY + 1) * 2), idx = [], [vu, vv] = f.fuite, [u0, v0, u1, v1] = f.mur, L = f.loin;
+async function relief(f, r, tour) { // maillage de la photo, chaque point posé à sa distance
+  const NX = petit ? 132 : 220, NY = petit ? 90 : 150, bord = .1, pos = new Float32Array((NX + 1) * (NY + 1) * 3), uv = new Float32Array((NX + 1) * (NY + 1) * 2), idx = [], [vu, vv] = f.fuite, [u0, v0, u1, v1] = f.mur, L = f.loin;
   f.dist = (u, v) => { let z = Math.min(L, u > vu ? L * (u1 - vu) / (u - vu) : L * (u0 - vu) / (u - vu || -1e-6), v > vv ? L * (v1 - vv) / (v - vv) : L * (v0 - vv) / (v - vv || -1e-6)); for (const [P, d] of f.plans) if (dedans(u, v, P)) z = d.length === 1 ? d[0] : mix(d[1], d[3], B((u - d[0]) / (d[2] - d[0]), 0, 1)); return z; };
   f.point = (u, v, z = f.dist(u, v)) => [(u - vu) * 2 * f.t * r * z, (vv - v) * 2 * f.t * z, -z];
-  for (let j = 0, k = 0; j <= NY; j++) for (let i = 0; i <= NX; i++, k++) { const u = -bord + i / NX * (1 + 2 * bord), v = -bord + j / NY * (1 + 2 * bord); pos.set(f.point(u, v), k * 3); uv.set([B(u, .004, .996), B(v, .006, .99)], k * 2); if (i < NX && j < NY) idx.push(k, k + NX + 1, k + 1, k + 1, k + NX + 1, k + NX + 2); }
+  for (let j = 0, k = 0; j <= NY; j++) { if (j % 12 === 11) await tour(); for (let i = 0; i <= NX; i++, k++) { const u = -bord + i / NX * (1 + 2 * bord), v = -bord + j / NY * (1 + 2 * bord); pos.set(f.point(u, v), k * 3); uv.set([B(u, .004, .996), B(v, .006, .99)], k * 2); if (i < NX && j < NY) idx.push(k, k + NX + 1, k + 1, k + 1, k + NX + 1, k + NX + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
 const PLEIN = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 export async function creerPromenade(canvas, { souffler, redessiner }) {
   rythmer(souffler);
-  const petit = Math.min(innerWidth, innerHeight) < 700, rendu = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); rendu.setClearColor('#1f0d07'); rendu.debug.checkShaderErrors = false; rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.08;
-  let W = 1, H = 1, ratio = Math.min(devicePixelRatio || 1, petit ? 1.5 : 1.6), regard = [0, 0], temps = 0;
-  const finesse = Math.min(8, rendu.capabilities.getMaxAnisotropy()), poser = (t, im) => { t.image = im; t.needsUpdate = true; }, texture = () => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = finesse; return t; };
+  const rendu = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); rendu.setClearColor('#1f0d07'); rendu.debug.checkShaderErrors = false; rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.08;
+  let W = 1, H = 1, regard = [0, 0], temps = 0;
+  const qualite = regler('visite', () => api.taille(W, H)), PART = petit ? .62 : 1; // les passages, flous, se calculent en plus petit
+  const finesse = Math.min(NETTETE * 2, 8, rendu.capabilities.getMaxAnisotropy()), poser = (t, im) => { t.image = im; t.needsUpdate = true; }, texture = () => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = finesse; return t; };
 
   // Photos en relief
   const lieux = {}; for (const [nom, f] of Object.entries(PHOTOS)) lieux[nom] = { f, scene: null, cam: new THREE.PerspectiveCamera(), large: 0 };
   // Décodage hors du fil principal : le défilement ne s'arrête pas quand une photo arrive
-  const local = location.protocol === 'file:' || !window.createImageBitmap, prendre = src => fetch(src).then(r => { if (!r.ok) throw new Error('réseau'); return r.blob(); }), image = src => local ? balise(src) : prendre(src).then(b => createImageBitmap(b));
+  const local = location.protocol === 'file:' || !window.createImageBitmap, prendre = src => fetch(src).then(r => { if (!r.ok) throw new Error('réseau'); return r.blob(); }), image = src => local ? balise(src) : prendre(src).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
   const balise = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => (i.decode?.() ?? Promise.resolve()).catch(() => {}).then(() => ok(i)); i.onerror = () => ko(new Error('réseau')); i.src = src; });
   // Une seule tâche lourde à la fois, et seulement quand la page respire
-  let file = Promise.resolve(); const tour = () => file = file.then(souffler);
-  async function photo(nom, fin) { const l = lieux[nom], im = await image(`img/${nom}${fin ? '' : '-640'}.webp`); await tour(); if (im.width <= l.large) return; if (!l.scene) { l.r = im.width / im.height; l.tex = texture(); l.scene = new THREE.Scene(); l.scene.add(new THREE.Mesh(relief(l.f, l.r), new THREE.MeshBasicMaterial({ map: l.tex, toneMapped: false, side: THREE.DoubleSide }))); }
+  let file = Promise.resolve(); const tour = pause => file = file.then(() => souffler(pause));
+  async function photo(nom, fin) { const l = lieux[nom], im = await image(`img/${nom}${fin ? '' : '-640'}.webp`); await tour(petit && fin); if (im.width <= l.large) return; if (!l.scene) { l.r = im.width / im.height; l.tex = texture(); const forme = await relief(l.f, l.r, tour), s = new THREE.Scene(); s.add(new THREE.Mesh(forme, new THREE.MeshBasicMaterial({ map: l.tex, toneMapped: false, side: THREE.DoubleSide }))); poser(l.tex, im); rendu.initTexture(l.tex); l.large = im.width; l.scene = s; return; }
     else { l.tex.dispose(); } l.large = im.width; poser(l.tex, im); rendu.initTexture(l.tex); }
   function voirPhoto(nom, q) {
     const l = lieux[nom]; if (!l.scene) return false; const { f, cam, r } = l, A = W / H, haut = A < .9, [d, v] = haut ? f.mob : [f.de, f.vers], k = doux(q), marche = Math.pow(B(q, 0, 1.15), 1.7) * f.pas;
@@ -71,18 +73,19 @@ export async function creerPromenade(canvas, { souffler, redessiner }) {
   let ta = null, tb = null; const pU = { a: { value: null }, b: { value: null }, k: { value: 0 }, c: { value: new THREE.Vector2(.5, .5) } }, scenePasse = new THREE.Scene(); const mP = new THREE.Mesh(quad, new THREE.ShaderMaterial({ defines: { PAS: petit ? 5 : 9 }, uniforms: pU, vertexShader: PLEIN, depthTest: false, depthWrite: false, toneMapped: false, fragmentShader: 'uniform sampler2D a, b; uniform float k; uniform vec2 c; varying vec2 vUv; float al(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } vec3 fl(sampler2D t, vec2 u, float z, float f){ vec3 s = vec3(0.); float j = al(gl_FragCoord.xy); for (int i = 0; i < PAS; i++) { float e = z * (1. - f * (float(i) + j) / float(PAS)); s += texture2D(t, c + (u - c) * e).rgb; } return s / float(PAS); } void main(){ float e = k * k * (3. - 2. * k); vec3 A = fl(a, vUv, 1. - .42 * e, .3 * e), B = fl(b, vUv, mix(1., .72, 1. - e), .26 * (1. - e)); float d = length((vUv - c) * vec2(1.3, 1.)); float m = smoothstep(0., 1., (e * 1.9 - d * .75) * 1.25); gl_FragColor = vec4(mix(A, B, m) + vec3(.16, .1, .03) * sin(e * 3.1416) * (1. - d * .6), 1.); }' })); mP.frustumCulled = false; scenePasse.add(mP);
   const zero = new THREE.Vector2(), capter = t => rendu.copyFramebufferToTexture(t, zero);
   const voir = (e, q, dt) => e.type === 'photo' ? voirPhoto(e.img, q) : e.type === 'tour' ? voirTour(q) : voirCabine(q, dt);
-  return {
+  const api = {
     async preparer(onPret) { await Promise.all([photo('gare-facade'), photo('gare-quai')]); onPret(); for (const n of Object.keys(PHOTOS)) await photo(n).catch(() => {}); },
-    async charger(vivant) { const noms = Object.keys(PHOTOS), sur = f => f.catch(() => {}); await Promise.all(noms.map(n => sur(photo(n)))); await chargerTour(6, vivant); for (const n of noms) if (vivant()) await sur(photo(n, true)); for (const s of [3, 1]) await chargerTour(s, vivant); return noms.every(n => lieux[n].scene) && [...vues, ...colis].filter(Boolean).length > 8; },
+    async charger(vivant) { const noms = Object.keys(PHOTOS), sur = f => f.catch(() => {}); await Promise.all(noms.map(n => sur(photo(n)))); await chargerTour(6, vivant); const nettes = async () => { for (const n of noms) if (vivant()) await sur(photo(n, true)); }; if (!petit) await nettes(); for (const s of [3, 1]) await chargerTour(s, vivant); if (petit) await nettes(); return noms.every(n => lieux[n].scene) && [...vues, ...colis].filter(Boolean).length > 8; },
     pret: e => e.type === 'photo' ? !!lieux[e.img].scene : e.type === 'tour' ? vues.some(Boolean) : true,
     async chauffer() {
       await tour(); const essai = new THREE.Scene(); essai.add(new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: flou, toneMapped: false, side: THREE.DoubleSide }))); await Promise.all([[cab.scene, camC], [sceneTour, camQ], [scenePasse, camQ], [essai, camQ]].map(a => rendu.compileAsync(...a)));
       // Les objets de la cabine partent un par un vers la carte graphique
       const l = cab.scene.children.flatMap(o => o.isLight ? [] : o.children.length > 4 ? o.children : [o]), v = l.map(o => o.visible), c = l.map(o => o.frustumCulled); l.forEach(o => { o.visible = false; }); for (let i = 0; i < l.length; i += 12) { await tour(); const g = l.slice(i, i + 12); g.forEach((o, k) => { o.visible = v[i + k]; o.frustumCulled = false; }); rendu.render(cab.scene, camC); g.forEach(o => { o.visible = false; }); } l.forEach((o, k) => { o.visible = v[k]; o.frustumCulled = c[k]; });
     },
-    taille(w, h) { W = w; H = h; rendu.setPixelRatio(ratio); rendu.setSize(w, h, false); ta?.dispose(); tb?.dispose(); const f = () => { const t = new THREE.FramebufferTexture(Math.floor(w * ratio), Math.floor(h * ratio)); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; }; ta = f(); tb = f(); pU.a.value = ta; pU.b.value = tb; },
-    alleger() { if (ratio > .8) { ratio = Math.max(.8, ratio * .8); this.taille(W, H); } },
+    taille(w, h) { W = w; H = h; rendu.setPixelRatio(qualite.ratio); rendu.setSize(w, h, false); ta?.dispose(); tb?.dispose(); const f = () => { const t = new THREE.FramebufferTexture(Math.floor(w * qualite.ratio * PART), Math.floor(h * qualite.ratio * PART)); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; }; ta = f(); tb = f(); pU.a.value = ta; pU.b.value = tb; },
+    cadence: ecart => qualite.image(ecart),
     // e : étape, q : avancée dans l'étape, s : étape suivante, k : avancée du passage
-    dessiner(e, q, s, qs, k, dt, r) { temps += dt; regard = r; if (!s || k <= 0) return voir(e, q, dt); if (!voir(e, q, dt)) return false; capter(ta); if (!voir(s, qs, 0)) return voir(e, q, 0); capter(tb); pU.k.value = k; pU.c.value.set(.5, .5); rendu.render(scenePasse, camQ); return true; }
+    dessiner(e, q, s, qs, k, dt, r) { temps += dt; regard = r; if (!s || k <= 0) return voir(e, q, dt); rendu.setViewport(0, 0, W * PART, H * PART); const a = voir(e, q, dt); if (a) capter(ta); const b = a && voir(s, qs, 0); if (b) capter(tb); rendu.setViewport(0, 0, W, H); if (!a) return false; if (!b) return voir(e, q, 0); pU.k.value = k; pU.c.value.set(.5, .5); rendu.render(scenePasse, camQ); return true; }
   };
+  return api;
 }

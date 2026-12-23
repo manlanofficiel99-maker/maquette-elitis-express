@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { creerGens, preparerGens } from './gens.js';
+import { petit, simplifier } from './appareil.js';
 import { respirer } from './rythme.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 // L'intérieur reprend la photo officielle : cuir doré, tissu orange, rideaux rouges et or, plafond lumineux.
@@ -10,7 +11,7 @@ export async function creerCabine(logo) {
   await preparerGens();
   const g = new THREE.Group(); g.visible = false;
   const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .6, ...o });
-  const boite = (w, h, d, m, x, y, z, r = .03) => { const b = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), m); b.position.set(x, y, z); g.add(b); return b; };
+  const boite = (w, h, d, m, x, y, z, r = .03) => { const b = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, petit ? 1 : 3, r), m); b.position.set(x, y, z); g.add(b); return b; };
   const blanc = std('#efe9dd', { roughness: .45 }), beige = std('#b9a78a'), noir = std('#17130f', { roughness: .5 });
 
   // Sol façon parquet
@@ -36,7 +37,7 @@ export async function creerCabine(logo) {
   await respirer();
   // Sièges : dossier et têtière cuir or, assise tissu
   const peint = (geo, col) => { const q = geo.index ? geo.toNonIndexed() : geo, n = q.attributes.position.count, a = new Float32Array(n * 3), cc = new THREE.Color(col); for (let i = 0; i < n; i++) cc.toArray(a, i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; };
-  const rb = (w, h, d, r, x, y, z, col, inc = 0) => { const q = new RoundedBoxGeometry(w, h, d, 3, r); if (inc) q.rotateZ(inc); q.translate(x, y, z); return peint(q, col); };
+  const rb = (w, h, d, r, x, y, z, col, inc = 0) => { const q = new RoundedBoxGeometry(w, h, d, petit ? 1 : 3, r); if (inc) q.rotateZ(inc); q.translate(x, y, z); return peint(q, col); };
   const siege = mergeGeometries([
     rb(.13, .7, .47, .06, -.06, .72, 0, '#c98d2e', .16), rb(.15, .34, .44, .07, -.16, 1.12, 0, '#e0a53f', .16),
     rb(.03, .3, .36, .012, -.15, .62, 0, '#1c1410', .16), rb(.05, .56, .36, .02, .02, .72, 0, '#cf4a17', .16),
@@ -68,7 +69,7 @@ export async function creerCabine(logo) {
   add(new THREE.CylinderGeometry(.028, .028, .13, 20), new THREE.MeshStandardMaterial({ color: '#f26a1b', roughness: .1, transparent: true, opacity: .88 }), .09, .075, -.15);
   const T2 = T.clone(); T.position.set(-.45, 2.02, .44); T2.position.set(1.27, 2.02, -.44); 
   await respirer(); const gens = creerGens(siege, inst.material); g.add(gens.groupe); g.userData.gens = gens; // passagers, hôtesse, chauffeur
-  g.add(T, T2);
+  g.add(T, T2); simplifier(g);
 
   return g;
 }

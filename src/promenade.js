@@ -20,10 +20,12 @@ export const promenadePossible = ({ reduit, leger }) => !reduit && !leger && inn
 export function creerPromenade({ secours, depart }) {
   const section = $('#visite'), coque = $('#v-coque'), scene = $('#v-scene'), titre = $('#v-titre'), texte = $('#v-texte'), nav = $('#v-etapes'), jauge = $('#v-jauge'), trait = jauge.firstElementChild, attente = $('#v-attente'), onglets = [...document.querySelectorAll('[data-visite]')].reverse(), c = document.createElement('canvas');
   section.classList.add('vp'); onglets[0].parentElement.prepend(onglets[0]); section.style.setProperty('--long', TOTAL); $('.v-geste').textContent = 'Défilez pour avancer'; $('.v-affiche').remove(); $('#v-plein').hidden = true; c.className = 'v-toile'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Promenade dans la gare puis dans le car'); scene.prepend(c); scene.setAttribute('aria-label', 'Visite immersive. Faites défiler pour avancer ; glissez de côté ou utilisez les flèches gauche et droite pour regarder autour de vous.');
-  let parti = false, perdu = false, moteur = null, p = 0, vise = 0, vu = false, tourne = false, avant = 0, n = -1, dit = '', rx = 0, ry = 0, bx = 0, by = 0, sx = 0, sy = 0, tient = false, W = 0, H = 0, lents = 0, vues = 0, neuf = true, mort = false;
+  const doigt = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 700, VIF = doigt ? 14 : 6.5; // au doigt, l'image suit de près
+  let parti = false, perdu = false, moteur = null, p = 0, vise = 0, vu = false, tourne = false, avant = 0, n = -1, dit = '', rx = 0, ry = 0, bx = 0, by = 0, sx = 0, sy = 0, tient = false, W = 0, H = 0, neuf = true, mort = false;
   // Hauteur fixe de la scène, et non celle de la fenêtre : elle change quand la barre d'adresse se replie
   const ecran = () => H || coque.clientHeight || innerHeight;
-  const visee = () => { const r = section.getBoundingClientRect(); return borne(-r.top / (r.height - ecran()), 0, 1) * TOTAL; };
+  let debut = 0, etendue = 1; const mesurer = () => { const r = section.getBoundingClientRect(); debut = r.top + scrollY; etendue = r.height; }; // mesuré quand la page change, pas à chaque image
+  const visee = () => borne((scrollY - debut) / (etendue - ecran()), 0, 1) * TOTAL;
   const aller = (i, k = .32) => { const e = ETAPES[i], but = section.getBoundingClientRect().top + scrollY + (e.debut + e.long * (i ? k : 0)) / TOTAL * (section.offsetHeight - ecran()), loin = Math.abs(but - scrollY) > ecran() * 1.6; if (loin) neuf = true; scrollTo({ top: but, behavior: loin ? 'instant' : 'smooth' }); if (loin) { coque.classList.remove('v-flash'); void coque.offsetWidth; coque.classList.add('v-flash'); } };
   const boutons = ETAPES.map((e, i) => { const b = document.createElement('button'), s = document.createElement('span'), m = document.createElement('b'); b.type = 'button'; m.textContent = ETAPES.slice(0, i).filter(o => o.lieu === e.lieu).length + 1; s.textContent = e.nom; b.append(m, s); b.addEventListener('click', () => aller(i)); return b; });
   let lieu = ''; function legender(i, q) {
@@ -42,16 +44,16 @@ export function creerPromenade({ secours, depart }) {
   }
   function boucle(t) {
     if (!vu || document.hidden || mort) { tourne = false; return; } const ecart = Math.max(0, t - avant), dt = Math.min(.05, ecart / 1000 || .016); avant = t;
-    if (neuf) { vise = visee(); p = vise; neuf = false; } p += (vise - p) * (1 - Math.exp(-dt * 6.5)); if (Math.abs(vise - p) < .0004) p = vise;
-    if (!tient) { const f = Math.exp(-dt * (Math.abs(vise - p) > .01 ? 3.5 : .25)); bx *= f; by *= f; } const u = 1 - Math.exp(-dt * 7); sx += (bx + rx - sx) * u; sy += (by + ry - sy) * u;
+    if (neuf) { vise = visee(); p = vise; neuf = false; } p += (vise - p) * (1 - Math.exp(-Math.min(.12, ecart / 1000 || .016) * VIF)); if (Math.abs(vise - p) < .0004) p = vise;
+    if (!tient) { const f = Math.exp(-dt * (Math.abs(vise - p) > .01 ? 3.5 : .25)); bx *= f; by *= f; } const u = 1 - Math.exp(-dt * (doigt ? 14 : 7)); sx += (bx + rx - sx) * u; sy += (by + ry - sy) * u;
     // On réduit la finesse avant de dessiner, jamais après : l'image ne s'efface pas
-    if (++vues > 20) { if (ecart > 30) lents++; if (vues > 90) { if (lents > 32) moteur?.alleger(); vues = lents = 0; } } const vit = image(dt);
+    moteur?.cadence(ecart); const vit = image(dt);
     if (vit || p !== vise || Math.abs(bx + rx - sx) + Math.abs(by + ry - sy) > .0006 || tient) requestAnimationFrame(boucle); else tourne = false;
   }
-  const lancer = () => { if (!tourne && vu && !mort) { tourne = true; avant = performance.now(); vues = lents = 0; requestAnimationFrame(boucle); } };
-  const taille = () => { const w = scene.clientWidth, h = scene.clientHeight; if (!w || !h || (w === W && h === H)) return; W = w; H = h; moteur?.taille(w, h); if (vu) { vise = visee(); image(0); } lancer(); };
-  addEventListener('scroll', () => { if (!vu) return; vise = visee(); lancer(); }, { passive: true }); new ResizeObserver(taille).observe(scene);
-  new IntersectionObserver(([e]) => { vu = e.isIntersecting; if (vu) { neuf = true; lancer(); } }, { rootMargin: '30% 0px' }).observe(section); document.addEventListener('visibilitychange', lancer);
+  const lancer = () => { if (!tourne && vu && !mort) { tourne = true; avant = performance.now(); requestAnimationFrame(boucle); } };
+  const taille = () => { const w = scene.clientWidth, h = scene.clientHeight; if (!w || !h || (w === W && h === H)) return; W = w; H = h; mesurer(); moteur?.taille(w, h); if (vu) { vise = visee(); image(0); } lancer(); };
+  addEventListener('scroll', () => { if (!vu) return; vise = visee(); lancer(); }, { passive: true }); new ResizeObserver(taille).observe(scene); mesurer(); new ResizeObserver(() => { mesurer(); if (vu) { vise = visee(); lancer(); } }).observe(document.body);
+  new IntersectionObserver(([e]) => { vu = e.isIntersecting; if (vu) { mesurer(); neuf = true; lancer(); } }, { rootMargin: '30% 0px' }).observe(section); document.addEventListener('visibilitychange', lancer);
   // Regarder autour de soi : le regard revient quand on repart
   let prise = null; scene.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; prise = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
   addEventListener('pointermove', e => { if (!prise) { if (vu && e.pointerType === 'mouse') { rx = (e.clientX / innerWidth - .5) * .1; ry = (e.clientY / innerHeight - .5) * .07; lancer(); } return; } if (e.pointerId !== prise.id) return; const dx = e.clientX - prise.x, dy = e.clientY - prise.y; if (!tient && Math.abs(dx) + Math.abs(dy) < 6) return; if (!tient) { tient = true; try { scene.setPointerCapture(e.pointerId); } catch { /* doigt déjà levé */ } coque.classList.add('tient'); } prise.x = e.clientX; prise.y = e.clientY; bx = borne(bx - dx / Math.min(W, 1000) * 1.1, -1.2, 1.2); by = borne(by - dy / H * .8, -.6, .6); lancer(); }, { passive: true });
@@ -68,7 +70,7 @@ export function creerPromenade({ secours, depart }) {
   const repli = e => { if (mort) return; console.warn('Visite 3D indisponible, visite en photos.', e.message); mort = true; section.classList.remove('vp'); section.removeAttribute('style'); trait.removeAttribute('style'); c.remove(); nav.replaceChildren(); $('.v-geste').textContent = 'Glissez pour regarder'; [...onglets, $('#v-prec'), $('#v-suiv')].forEach(b => b.replaceWith(b.cloneNode(true))); attente.replaceChildren(); attente.hidden = true; secours(); };
   // La préparation attend une pause du visiteur, pour ne pas saccader le voyage d'accueil
   let bouge = 0, pres = false, proche = false; // proche : on prépare par petites tranches ; pres : le visiteur est là, on finit vite
-  addEventListener('scroll', () => { bouge = performance.now(); }, { passive: true }); const souffler = () => new Promise(ok => { const voir = () => pres ? setTimeout(ok) : proche || performance.now() - bouge > 350 ? (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: proche ? 140 : 80 }) : setTimeout(ok, 30)) : setTimeout(voir, 120); voir(); }), calme = () => pret || (performance.now() - bouge > 700 ? preparer() : setTimeout(calme, 300));
+  addEventListener('scroll', () => { bouge = performance.now(); }, { passive: true }); const souffler = pause => new Promise(ok => { const voir = () => pres && !pause ? setTimeout(ok) : proche && !pause || performance.now() - bouge > 350 ? (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: proche ? 140 : 80 }) : setTimeout(ok, 30)) : setTimeout(voir, 120); voir(); }), calme = () => pret || (performance.now() - bouge > 700 ? preparer() : setTimeout(calme, 300));
   depart.then(calme); new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); proche = true; arrive(); preparer(); } }, { rootMargin: '150% 0px' }).observe(section); new IntersectionObserver(([e]) => { pres = e.isIntersecting; }, { rootMargin: '10% 0px' }).observe(section);
   window.__visite = { ETAPES, TOTAL, aller, etat: () => ({ p, n, pret: !!moteur, sx }) };
 }

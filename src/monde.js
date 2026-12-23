@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { souder } from './souder.js';
+import { petit, NETTETE, simplifier } from './appareil.js';
 import { respirer } from './rythme.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -30,14 +31,14 @@ export function creerCiel() {
         vec3 c = mix(bas, haut, 1.-exp(-y*4.2));
         float s = max(dot(v, normalize(dir)), 0.);
         c += soleil * (pow(s, 900.)*6.*(1.-nuit*.6) + pow(s, 60.)*.4*(1.-nuit*.8) + pow(s, 6.)*.22*(1.-nuit));
-        vec2 q = v.xz/(y+.12); float n = n2(q*vec2(1.1,2.6))*.6 + n2(q*vec2(2.7,6.))*.3 + n2(q*vec2(6.,13.))*.1;
+        if (y > .02) { vec2 q = v.xz/(y+.12); float n = n2(q*vec2(1.1,2.6))*.6 + n2(q*vec2(2.7,6.))*.3 + n2(q*vec2(6.,13.))*.1;
         c = mix(c, mix(bas*1.12, vec3(1.), .25*(1.-nuit)), smoothstep(.52,.85,n)*.5*smoothstep(.02,.25,y)*(1.-nuit*.8));
-        vec3 sp = v*70., g = floor(sp); float st = step(.955, h3(g)) * smoothstep(.16, .02, length(fract(sp)-.5)); c += st*nuit*smoothstep(.03,.3,y)*(.4+.9*h3(g+3.));
+        if (nuit > .004) { vec3 sp = v*70., g = floor(sp); float st = step(.955, h3(g)) * smoothstep(.16, .02, length(fract(sp)-.5)); c += st*nuit*smoothstep(.03,.3,y)*(.4+.9*h3(g+3.)); } }
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), m); dome.renderOrder = -10; dome.frustumCulled = false;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), m); dome.renderOrder = 10; /* après les objets : seul le ciel visible se calcule */ dome.frustumCulled = false;
   const etat = { soleil: new THREE.Color(), int: 1, amb: 1, nuit: 0, dir: u.dir.value, bas: u.bas.value, haut: u.haut.value };
   etat.regler = t => {
     let i = 0; while (i < HEURES.length - 2 && t > HEURES[i + 1][0]) i++;
@@ -58,7 +59,7 @@ export async function creerRoute({ leger, brume }) {
   // Latérite
   const c = toile(512, 512), k = c.getContext('2d'); k.fillStyle = '#b8683a'; k.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 5200; i++) { const r = al(.6, i % 60 ? 3 : 34), a = i % 60 ? .3 : .1; k.fillStyle = ['rgba(120,58,28,A)', 'rgba(214,140,84,A)', 'rgba(150,120,60,A)'][i % 3].replace('A', a); const x = al(0, 512), y = al(0, 512); for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) { if (Math.abs(x + dx - 256) > 300 || Math.abs(y + dy - 256) > 300) continue; k.beginPath(); k.arc(x + dx, y + dy, r, 0, 7); k.fill(); } }
-  const tx = (cv, x, y) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = 8; return t; };
+  const tx = (cv, x, y) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = NETTETE; return t; };
   const tSol = tx(c, 640 / 14, 640 / 14), sol = new THREE.Mesh(new THREE.PlaneGeometry(640, 640), std({ map: tSol })); sol.rotation.x = -Math.PI / 2; sol.position.y = -.02; sol.receiveShadow = true; g.add(sol); defile.push([tSol, 14]);
   await respirer();
   // Bitume (bus dans la voie de droite, axe en z = -1,9)
@@ -72,8 +73,8 @@ export async function creerRoute({ leger, brume }) {
   await respirer();
   // Modèles de végétation
   const acacia = () => mergeGeometries([peint(branche([0, 0, 0], [.2, 2.4, 0], .2, .13), '#5b4030'), ...[[1.6, 4.1, .5], [-1.3, 4.2, .7], [.3, 4.3, -1.5]].map(p => peint(branche([.2, 2.3, 0], p, .11, .05), '#5b4030')),
-    ...[[1.5, 4.35, .4, 1.9], [-1.4, 4.5, .7, 1.7], [.2, 4.6, -1.3, 1.9], [.1, 4.95, .1, 1.7]].map(([x, y, z, s]) => peint(brouille(new THREE.IcosahedronGeometry(1, 2), .16).scale(s, s * .33, s).translate(x, y, z), '#66802f', .2))]);
-  const karite = () => mergeGeometries([peint(branche([0, 0, 0], [0, 2, 0], .26, .18), '#4d382b'), ...[[0, 3.3, 0, 1.7], [1, 2.8, .5, 1.1], [-.9, 2.9, -.5, 1.2]].map(([x, y, z, s]) => peint(brouille(new THREE.IcosahedronGeometry(1, 2), .2).scale(s, s * .85, s).translate(x, y, z), '#4c7430', .22))]);
+    ...[[1.5, 4.35, .4, 1.9], [-1.4, 4.5, .7, 1.7], [.2, 4.6, -1.3, 1.9], [.1, 4.95, .1, 1.7]].map(([x, y, z, s]) => peint(brouille(new THREE.IcosahedronGeometry(1, petit ? 1 : 2), .16).scale(s, s * .33, s).translate(x, y, z), '#66802f', .2))]);
+  const karite = () => mergeGeometries([peint(branche([0, 0, 0], [0, 2, 0], .26, .18), '#4d382b'), ...[[0, 3.3, 0, 1.7], [1, 2.8, .5, 1.1], [-.9, 2.9, -.5, 1.2]].map(([x, y, z, s]) => peint(brouille(new THREE.IcosahedronGeometry(1, petit ? 1 : 2), .2).scale(s, s * .85, s).translate(x, y, z), '#4c7430', .22))]);
   const baobab = () => { const t = new THREE.LatheGeometry([[1.5, 0], [1.25, .5], [1.2, 2.5], [1.05, 4.4], [.55, 5.3], [.05, 5.6]].map(p => new THREE.Vector2(...p)), 14); const l = [peint(brouille(t, .05), '#8c7566', .06)]; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + al(0, .4), e = [Math.cos(a) * al(2, 3), al(6.2, 7.6), Math.sin(a) * al(2, 3)]; l.push(peint(branche([Math.cos(a) * .5, 4.7, Math.sin(a) * .5], e, .3, .08), '#8c7566')); l.push(peint(brouille(new THREE.IcosahedronGeometry(.8, 1), .25).scale(1.2, .6, 1.2).translate(...e), '#6d8a3a', .2)); } return mergeGeometries(l); };
   const case_ = () => mergeGeometries([peint(new THREE.CylinderGeometry(1.5, 1.6, 2, 18).translate(0, 1, 0), '#b26a3f', .05), peint(new THREE.ConeGeometry(2.2, 1.7, 18).translate(0, 2.8, 0), '#a88a4e', .12), peint(new THREE.BoxGeometry(.7, 1.4, .3).translate(0, .7, 1.5), '#2b170e')]);
   const termite = () => mergeGeometries([[0, 0, .55, 1.9], [.5, .2, .35, 1.1], [-.4, .3, .3, .9]].map(([x, z, r, h]) => peint(brouille(new THREE.ConeGeometry(r, h, 8, 3), .12).translate(x, h / 2, z), '#a4532b', .1)));
@@ -101,6 +102,7 @@ export async function creerRoute({ leger, brume }) {
   const pc = toile(64, 64), pg = pc.getContext('2d'), rg = pg.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,255,255,.5)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); pg.fillStyle = rg; pg.fillRect(0, 0, 64, 64);
   const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const pous = new THREE.Points(gp, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(pc), size: 1.9, transparent: true, opacity: 0, depthWrite: false, color: '#d9925c' })); pous.frustumCulled = false; g.add(pous);
+  simplifier(g);
   return { groupe: g, maj(d, vit, jour) {
     defile.forEach(([t, p]) => { t.offset.x = (d / p) % 1; }); const x = -(((d % TUILE) + TUILE) % TUILE);
     tuiles[0].position.x = x - 0; tuiles[1].position.x = x + (x > -TUILE / 2 ? -TUILE : TUILE); fils.position.x = -(((d % 40) + 40) % 40);
@@ -135,5 +137,6 @@ export function creerMosquee() {
   const m = new THREE.Mesh(mergeGeometries(L_), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); g.add(m, new THREE.Mesh(mergeGeometries(bois), new THREE.MeshStandardMaterial({ color: '#4a2f1d' })));
   [-6.5, 0, 6.5].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.7, .3), new THREE.MeshStandardMaterial({ color: '#5b371f' })); p.position.set(x * 1 + 1.6, 1.35, 7.55); g.add(p); });
 
+  simplifier(g);
   return { groupe: g };
 }

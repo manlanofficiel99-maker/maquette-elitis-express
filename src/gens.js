@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { facettes as F, enDetail } from './appareil.js';
 import { respirer } from './rythme.js';
 // Les gens du car, tournés vers l'avant (+x). Les passagers tiennent en un seul objet ; l'hôtesse et le chauffeur sont articulés.
 const V = (x, y, z) => new THREE.Vector3(x, y, z), NOIR = '#15100e', CASES = 4;
@@ -8,16 +9,17 @@ const teint = (geo, couleur, motif = 0) => { // couleur par sommet, motif pris d
   for (let i = 0; i < n; i++) { c.toArray(a, i * 3); motif ? uv.setXY(i, ox + (.02 + uv.getX(i) * .96) / CASES, oy + (.02 + uv.getY(i) * .96) / 2) : uv.setXY(i, .1, .1); }
   geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo;
 };
-const boule = (x, y, z, rx, ry, rz, col, s = 12, motif) => teint(new THREE.SphereGeometry(1, s, Math.ceil(s * .7)).scale(rx, ry, rz).translate(x, y, z), col, motif);
-const HAUT = V(0, 1, 0), tube = (a, b, ra, rb, col, motif) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(rb, ra, d.length(), 12, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(HAUT, d.clone().normalize())); const m = a.clone().add(b).multiplyScalar(.5); g.translate(m.x, m.y, m.z); return [teint(g, col, motif), boule(a.x, a.y, a.z, ra, ra, ra, col, 10, motif), boule(b.x, b.y, b.z, rb, rb, rb, col, 10, motif)]; };
+const boule = (x, y, z, rx, ry, rz, col, s = 12, motif) => teint(new THREE.SphereGeometry(1, Math.max(Math.min(s, 16), F(s)), Math.ceil(Math.max(Math.min(s, 16), F(s)) * .7)).scale(rx, ry, rz).translate(x, y, z), col, motif);
+const HAUT = V(0, 1, 0), tube = (a, b, ra, rb, col, motif) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(rb, ra, d.length(), F(12), 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(HAUT, d.clone().normalize())); const m = a.clone().add(b).multiplyScalar(.5); g.translate(m.x, m.y, m.z); return [teint(g, col, motif), boule(a.x, a.y, a.z, ra, ra, ra, col, 10, motif), boule(b.x, b.y, b.z, rb, rb, rb, col, 10, motif)]; };
 // Volume galbé : une suite d'anneaux [décalage x, hauteur, demi-profondeur, demi-largeur]
 function galbe(anneaux, n = 20) {
-  const pts = [], uv = [], idx = [], cr = new THREE.CatmullRomCurve3(anneaux.map(([x, y, a]) => V(x, y, a))), cz = new THREE.CatmullRomCurve3(anneaux.map(a => V(a[3], a[1], 0))), R = anneaux.length * 3;
+  n = F(n);
+  const pts = [], uv = [], idx = [], cr = new THREE.CatmullRomCurve3(anneaux.map(([x, y, a]) => V(x, y, a))), cz = new THREE.CatmullRomCurve3(anneaux.map(a => V(a[3], a[1], 0))), R = anneaux.length * (F(12) < 12 ? 2 : 3);
   for (let j = 0; j <= R; j++) { const p = cr.getPoint(j / R), q = cz.getPoint(j / R); for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2; pts.push(p.x + Math.cos(t) * p.z, p.y, -Math.sin(t) * q.x); uv.push(i / n, j / R); if (j < R && i < n) { const k = j * (n + 1) + i; idx.push(k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 function tete({ peau, coiffe = 'court', tissu = 1, dort, lunettes, casque, casquette = '#f2c21d' }) {
-  const l = [], crane = new THREE.SphereGeometry(1, 22, 16), p = crane.attributes.position;
+  const l = [], crane = new THREE.SphereGeometry(1, F(22), F(16)), p = crane.attributes.position;
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), b = Math.max(0, -y); p.setXYZ(i, p.getX(i) * (1 - .1 * b) * .092, y * .118, p.getZ(i) * (1 - .3 * b * b) * .078); } crane.computeVertexNormals(); l.push(teint(crane, peau));
   const ombre = '#' + new THREE.Color(peau).multiplyScalar(.62).getHexString(), levre = '#' + new THREE.Color(peau).lerp(new THREE.Color('#a3383a'), .45).getHexString();
   l.push(boule(.09, -.016, 0, .0125, .013, .0165, peau, 10), ...tube(V(.083, .024, 0), V(.092, -.012, 0), .006, .0085, peau));
@@ -27,7 +29,7 @@ function tete({ peau, coiffe = 'court', tissu = 1, dort, lunettes, casque, casqu
   });
   const A = 2.3; l.push(teint(new THREE.TorusGeometry(.025, .0052, 6, 14, A).rotateZ(-Math.PI / 2 - A / 2).rotateY(Math.PI / 2).translate(.0775, -.036, 0), levre));
   // Chevelure : elle épouse le crâne au-dessus d'une ligne haute sur le front, basse sur la nuque
-  const calotte = (k, col, front = .5, motif) => { const g = new THREE.SphereGeometry(1, 32, 24), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), dehors = y > (x > 0 ? .02 + (front - .02) * Math.min(1, x * 1.5) : .02 + x * .62) ? 1 : .86; q.setXYZ(i, x * .092 * k * dehors, y * .118 * k * dehors, z * .078 * k * dehors); } g.computeVertexNormals(); return teint(g, col, motif); };
+  const calotte = (k, col, front = .5, motif) => { const g = new THREE.SphereGeometry(1, F(32), F(24)), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), dehors = y > (x > 0 ? .02 + (front - .02) * Math.min(1, x * 1.5) : .02 + x * .62) ? 1 : .86; q.setXYZ(i, x * .092 * k * dehors, y * .118 * k * dehors, z * .078 * k * dehors); } g.computeVertexNormals(); return teint(g, col, motif); };
   if (coiffe !== 'chauve' && coiffe !== 'foulard') l.push(calotte(1.06, NOIR));
   if (coiffe === 'afro') l.push(boule(-.04, .05, 0, .118, .115, .12, NOIR, 16));
   if (coiffe === 'chignon') l.push(boule(-.07, .115, 0, .05, .048, .052, NOIR, 12));
@@ -87,6 +89,7 @@ export function creerGens(siegeGeo, siegeMat) {
   const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: planche ??= tissus(), roughness: .78 }), maille = (l, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(fondre(l), mat); m.position.set(x, y, z); parent.add(m); return m; }, noeud = (parent, x, y, z) => { const n = new THREE.Group(); n.position.set(x, y, z); parent.add(n); return n; };
   foule ??= fondre(PASSAGERS.map(installer)); g.add(new THREE.Mesh(foule, mat));
 
+  enDetail(true); // ceux que l'on voit de près
   // Le chauffeur, mains sur le volant, qui surveille ses rétroviseurs
   const ch = noeud(g, 4.94, 1.3, -.62), sc = new THREE.Mesh(siegeGeo, siegeMat.clone()); sc.position.x = -.02; ch.add(sc); const rien = { peau: P[2], haut: '#f7f5ee', bas: '#1d2230', pose: 'volant', manches: 1 };
   { const corps = assis(rien, true); corps.push(teint(new THREE.BoxGeometry(.01, .24, .045).rotateZ(-.12).translate(.205, .86, 0), '#8c2f1b')); [1, -1].forEach(s => corps.push(boule(.055, 1.04, s * .15, .045, .012, .04, '#1d2230', 10))); maille(corps, ch); }
@@ -101,6 +104,7 @@ export function creerGens(siegeGeo, siegeMat) {
   const jambes = [1, -1].map(s => { const j = noeud(h, 0, .84, s * .062); maille([...tube(V(0, -.33, 0), V(0, -.77, 0), .046, .03, pb), boule(.035, -.805, 0, .1, .034, .038, NOIR, 12)], j); return j; });
   const plateau = noeud(h, .33, 1.085, 0); maille([teint(new THREE.CylinderGeometry(.17, .16, .014, 28).scale(.8, 1, 1), '#4a2a18'), ...[[.03, .08, '#fffdf6', '#3b1c0c'], [.04, -.07, '#f26a1b', '#ff9a4a'], [-.06, .01, '#fffdf6', '#3b1c0c']].flatMap(([x, z, a, b]) => [teint(new THREE.CylinderGeometry(.034, .026, .08, 16).translate(x, .047, z), a), teint(new THREE.CircleGeometry(.029, 14).rotateX(-Math.PI / 2).translate(x, .0885, z), b)])], plateau);
 
+  enDetail(false);
   let marche = 0, geste = 0, but = null, px = 0; const angle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
   h.rotation.y = Math.PI;
   return {

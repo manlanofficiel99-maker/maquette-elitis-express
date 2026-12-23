@@ -233,3 +233,8 @@ button.btn-ligne{background:none}button.btn-ligne:hover{background:var(--clair)}
 /* Téléphone couché : la légende tient sur la gauche et laisse voir la scène */
 @media(max-height:480px){.vp .v-tete h2{display:none}.vp .v-legende{right:auto;width:min(25rem,54vw);padding:1.4rem 1.6rem calc(.9rem + var(--barre)) max(var(--marge),env(safe-area-inset-left));background:linear-gradient(90deg,rgb(31 13 7/.88) 60%,transparent)}.vp .v-legende p{min-height:0;font-size:1rem;margin-top:.3rem}.vp .v-nav{margin-top:.6rem}.vp .v-geste{display:none}.vp .v-onglets{top:4.8rem;margin-top:4.8rem}}
 .vp .v-fleche{flex:none}@media(max-height:480px){.vp .v-legende{width:min(29rem,58vw)}}
+/* Au doigt, chaque geste fait avancer davantage et les textes arrivent plus vite */
+@media(max-width:700px){.voyage{height:480vh}.vp{height:calc(var(--long)*60vh + 100vh)}.g3d{height:640vh}.js .chapitre>*{transition:opacity .25s,transform .4s var(--sortie)}.chapitre.la>:nth-child(2){transition-delay:.04s}.chapitre.la>:nth-child(3){transition-delay:.08s}.v-dit>*{animation-duration:.3s}}
+/* Le compteur change sans refaire la mise en page */
+#km{display:inline-block;width:3.2ch;height:1.3em;line-height:1.3;text-align:right;vertical-align:bottom;contain:strict}#avance,#mobile{will-change:transform}
+.km{display:inline-flex;align-items:center;gap:.25em;white-space:nowrap}
