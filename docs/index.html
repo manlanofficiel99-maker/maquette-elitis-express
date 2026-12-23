@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Elitis Express, bus VIP Ouagadougou – Bobo-Dioulasso</title>
+  <meta name="description" content="Voyagez entre Ouagadougou et Bobo-Dioulasso en bus VIP : repas, boissons et hôtesse à bord, dès 9 000 FCFA. Horaires, réservation, colis et location.">
+  <meta name="theme-color" content="#1f0d07">
+  <link rel="icon" href="img/icone.png">
+  <link rel="stylesheet" href="css/style.css?v=cca0c163">
+  <script src="js/app.js?v=7ec68a93" defer fetchpriority="high"></script>
+</head>
+<body>
+<a class="evitement" href="#horaires">Aller aux horaires</a>
+<header class="entete" id="entete">
+  <a class="marque" href="#accueil"><img src="img/logo-clair.webp" width="480" height="170" alt="Elitis Express, accueil"></a>
+  <button class="burger" type="button" aria-expanded="false" aria-controls="menu"><span class="burger-traits" aria-hidden="true"></span><span class="burger-mot">Menu</span></button>
+  <nav id="menu" aria-label="Navigation principale">
+    <a href="#visite">Visite</a>
+    <a href="#horaires">Horaires et tarifs</a>
+    <a href="#services">Services</a>
+    <a href="#gares">Gares</a>
+    <a href="#galerie">Galerie</a>
+    <a href="#contact">Contact</a>
+    <a class="btn btn-jaune" href="#reservation">Réserver</a>
+  </nav>
+</header>
+
+<main>
+  <section class="voyage" id="accueil" aria-label="Le voyage d’Ouagadougou à Bobo-Dioulasso">
+    <div class="ecran">
+      <img class="secours" src="img/memorial.webp" srcset="img/memorial-640.webp 640w, img/memorial.webp 960w" sizes="100vw" width="960" height="720" alt="" fetchpriority="high">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="voile" aria-hidden="true"></div>
+      <div class="chapitre ch-1" data-de="-1" data-a=".1">
+        <h1>La passion <br>du voyage</h1>
+        <p>Ouagadougou – Bobo-Dioulasso en bus VIP. Repas, boissons et hôtesse à bord, à partir de 9 000 FCFA.</p>
+        <div class="actions"><a class="btn btn-jaune" href="#reservation">Réserver mon billet</a><a class="btn btn-ligne" href="#visite">Visiter le car</a></div>
+        <button type="button" class="lien3d" id="activer3d" hidden>Version légère affichée. Activer la 3D (0,3 Mo)</button>
+      </div>
+      <div class="chapitre ch-2" data-de=".16" data-a=".32">
+        <h2>Cap à l’ouest</h2>
+        <p>Une seule ligne, soignée de bout en bout : Ouaga–Bobo–Ouaga. Tous les jours, dans les deux sens.</p>
+      </div>
+      <div class="chapitre ch-3" data-de=".455" data-a=".6">
+        <h2>Installez-vous, on s’occupe du reste</h2>
+        <ul class="inclus"><li>Repas</li><li>Boisson chaude</li><li>Boisson fraîche</li><li>Service hôtesse</li></ul>
+        <p>Et aussi : climatisation, toilettes, 4 écrans, prises pour téléphone et wifi sur environ 30 % du trajet.</p>
+      </div>
+      <div class="chapitre ch-4" data-de=".67" data-a=".79">
+        <h2>9 ans de route ensemble</h2>
+        <p>4,3 sur 5 pour 1 480 avis Google, et plus de 125 000 personnes qui nous suivent sur Facebook.</p>
+      </div>
+      <div class="chapitre ch-5" data-de=".93" data-a="2">
+        <h2>Bobo, nous y voilà</h2>
+        <div class="actions"><a class="btn btn-jaune" href="#reservation">Réserver mon billet</a></div>
+      </div>
+      <div class="trajet" aria-hidden="true"><span class="ville">Ouaga</span><span class="ligne"><i id="avance"></i><b id="mobile"></b></span><span class="ville">Bobo</span><span class="km"><output id="km">0</output> km</span></div>
+      <p class="indice" id="indice">Faites défiler pour prendre la route</p>
+    </div>
+  </section>
+
+  <section class="visite" id="visite">
+    <div class="cadre v-tete">
+      <h2 data-entre>Visitez avant de partir</h2>
+      <div class="v-onglets" role="group" aria-label="Choisir la visite"><button type="button" data-visite="car" aria-pressed="true">Le car</button><button type="button" data-visite="gare" aria-pressed="false">La gare</button></div>
+    </div>
+    <div class="v-coque" id="v-coque">
+      <div class="v-scene" id="v-scene" tabindex="0" role="group" aria-label="Visite immersive. Glissez, ou utilisez les flèches du clavier, pour regarder autour de vous.">
+        <img class="v-affiche" src="img/tour/01.webp" width="540" height="660" loading="lazy" alt="">
+        <div class="v-attente" id="v-attente" role="status" hidden></div>
+        <p class="v-geste" aria-hidden="true">Glissez pour regarder</p>
+        <div class="v-jauge" id="v-jauge" aria-hidden="true"><i></i></div>
+      </div>
+      <div class="v-legende">
+        <div aria-live="polite"><h3 id="v-titre">Faites le tour du car</h3><p id="v-texte">Glissez vers la gauche ou la droite : le car tourne devant la gare d’Ouagadougou.</p></div>
+        <div class="v-nav"><button type="button" class="v-fleche" id="v-prec" aria-label="Étape précédente">←</button><div class="v-etapes" id="v-etapes" role="group" aria-label="Étapes de la visite"></div><button type="button" class="v-fleche" id="v-suiv" aria-label="Étape suivante">→</button></div>
+        <button type="button" class="v-plein" id="v-plein">Plein écran</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="horaires" id="horaires">
+    <div class="cadre">
+      <div class="tete-horaires" data-entre>
+        <h2>Trois départs par jour, quatre le vendredi et le dimanche</h2>
+        <p class="prochain" id="prochain" aria-live="polite"></p>
+      </div>
+      <div class="deux">
+        <div class="tableau" data-entre>
+          <table>
+            <caption>Départs de Ouagadougou et de Bobo-Dioulasso. Touchez un départ pour le réserver.</caption>
+            <thead><tr><th scope="col">Jour</th><th scope="col">7h30</th><th scope="col">10h30</th><th scope="col">14h30</th><th scope="col">18h30</th></tr></thead>
+            <tbody id="grille"></tbody>
+          </table>
+        </div>
+        <div class="tarifs" data-entre>
+          <h3>Billet normal</h3>
+          <dl><div><dt>Aller</dt><dd><strong>9 000</strong> FCFA</dd></div><div><dt>Aller-retour</dt><dd><strong>18 000</strong> FCFA</dd></div></dl>
+          <h3>Enfant de 3 à 7 ans</h3>
+          <dl><div><dt>Aller</dt><dd><strong>6 000</strong> FCFA</dd></div><div><dt>Aller-retour</dt><dd><strong>12 000</strong> FCFA</dd></div></dl>
+          <p class="bagages">2 bagages de 23 kg et 1 bagage à main compris par billet. Présentez-vous 30 minutes avant le départ.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="reservation" id="reservation">
+    <form class="cadre duo" id="formulaire" method="post" novalidate>
+      <div class="saisie">
+        <h2>Réservez en une minute</h2>
+        <p class="aide">Votre billet se remplit sous vos yeux. Envoyez-le en PDF sur WhatsApp : le guichet vérifie, complète le siège et vous le renvoie confirmé.</p>
+        <fieldset>
+          <legend>Votre trajet</legend>
+          <div class="choix" role="radiogroup" aria-label="Type de billet">
+            <label><input type="radio" name="type" value="simple" checked><span>Aller simple</span></label>
+            <label><input type="radio" name="type" value="retour"><span>Aller-retour</span></label>
+          </div>
+          <div class="choix" role="radiogroup" aria-label="Sens du voyage">
+            <label><input type="radio" name="sens" value="OB" checked><span>Ouaga → Bobo</span></label>
+            <label><input type="radio" name="sens" value="BO"><span>Bobo → Ouaga</span></label>
+          </div>
+          <div class="paire">
+            <div class="champ"><label for="date">Date de départ</label><input id="date" name="date" type="date" required></div>
+            <div class="champ"><span class="etiquette" id="lh">Heure de départ</span><div class="heures" id="heures" role="radiogroup" aria-labelledby="lh"></div></div>
+          </div>
+          <div class="paire" id="blocRetour" hidden>
+            <div class="champ"><label for="dateR">Date de retour</label><input id="dateR" name="dateR" type="date"></div>
+            <div class="champ"><span class="etiquette" id="lhr">Heure de retour</span><div class="heures" id="heuresR" role="radiogroup" aria-labelledby="lhr"></div></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Les voyageurs</legend>
+          <div class="paire">
+            <div class="champ"><label for="adultes">Billets normaux</label><select id="adultes" name="adultes"></select></div>
+            <div class="champ"><label for="enfants">Enfants de 3 à 7 ans</label><select id="enfants" name="enfants"></select></div>
+          </div>
+          <div class="paire">
+            <div class="champ"><label for="nom">Nom complet (obligatoire)</label><input id="nom" name="nom" type="text" maxlength="80" autocomplete="name" required aria-describedby="e-nom"><p class="erreur" id="e-nom"></p></div>
+            <div class="champ"><label for="tel">Téléphone (obligatoire)</label><input id="tel" name="tel" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required aria-describedby="e-tel"><p class="erreur" id="e-tel"></p></div>
+          </div>
+        <div class="paire" id="autres" hidden></div>
+        </fieldset>
+      </div>
+      <div class="scene-billet" role="group" aria-label="Aperçu de votre billet">
+        <div class="pochette" id="billet">
+          <div class="p-rabat"><img loading="lazy" src="img/logo-clair.webp" width="480" height="170" alt=""><p>Merci de faire partie <br>de notre voyage</p></div>
+          <div class="papier">
+            <div class="t-haut">
+              <div class="t-infos" id="t-infos"><h4>INFORMATIONS</h4></div>
+              <p class="t-statut">DEMANDE À VALIDER</p>
+              <img class="t-logo" loading="lazy" src="img/logo.webp" width="480" height="170" alt="Elitis Express">
+              <p class="t-ident" id="t-ident"><span id="t-nom"></span> <span id="t-tel"></span></p>
+              <div class="t-g"><p>Convocation : 30 min</p><p>Date : <b id="t-date"></b> à <b id="t-heure"></b></p><p id="t-ligneR" hidden>Retour : <b id="t-retour"></b></p><p class="t-plus">Validité : 1 Mois</p><p class="t-plus">Tarif : <span id="t-tarif"></span></p></div>
+              <div class="t-m"><p>SIÈGE <i>au guichet</i></p><span class="t-qr">QR code <br>au guichet</span></div>
+              <div class="t-d"><p>Billet N° : <i>au guichet</i></p><p>Code Voyage : <span id="t-code"></span></p><p>Départ : <span id="t-gare"></span></p><p id="t-type"></p><p class="t-prix"><span id="t-prix"></span> F CFA</p></div>
+            </div>
+            <p class="t-bagages" id="t-bagages"></p>
+            <div class="t-bas" id="t-bas"></div>
+            <div class="t-pied"><span id="t-emis"></span><span id="t-appel"></span><span>Réf. <span id="t-ref"></span></span></div>
+          </div>
+          <div class="p-bas" id="t-gares"></div>
+        </div>
+        <div class="pages" id="pages" hidden><button type="button" id="t-prec" aria-label="Billet précédent">←</button><span id="t-page" aria-live="polite"></span><button type="button" id="t-suiv" aria-label="Billet suivant">→</button></div>
+        <p class="total-demande"><span id="t-nb">1 billet</span><span><output id="t-total">9 000</output> F CFA</span></p>
+      </div>
+      <div class="envoi">
+        <button class="btn btn-jaune large" type="submit">Envoyer mon billet PDF sur WhatsApp</button>
+        <p class="etat" id="etat" role="status"></p>
+        <div class="suite" id="suite" hidden><p id="s-aide"></p><div class="actions"><button type="button" class="btn btn-ligne" id="s-partage">Partager à nouveau</button><button type="button" class="btn btn-ligne" id="s-pdf">Télécharger le PDF</button><a class="btn btn-ligne" id="s-lien" href="https://wa.me/22670210521" target="_blank" rel="noopener noreferrer">Ouvrir la discussion Elitis</a></div></div>
+        <p class="note">Cette demande devient un billet une fois validée par le guichet. Sans confirmation, elle s’annule 2 h avant le départ.</p>
+        <p class="note maquette">Ce site est une maquette de démonstration, non officielle. Pour voyager, confirmez toujours votre place auprès d’Elitis au 3440.</p>
+      </div>
+    </form>
+  </section>
+
+  <section class="services" id="services">
+    <div class="cadre">
+      <h2 data-entre>Un colis, une voiture, tout un bus</h2>
+      <article class="service" data-entre>
+        <figure><img src="img/colis.webp" srcset="img/colis-640.webp 640w, img/colis.webp 850w" sizes="(max-width:700px) 84vw, 50vw" width="850" height="560" loading="lazy" alt="Fourgon et colis Elitis Express"></figure>
+        <div><h3>Courrier et colis express</h3><p>Vos colis et courriers voyagent entre Ouaga et Bobo, et vous pouvez suivre leur acheminement. Pour un déménagement, nos fourgons sont disponibles.</p>
+          <div class="tels"><a class="btn btn-ligne" href="tel:+22668777864">Ouaga 68 77 78 64</a><a class="btn btn-ligne" href="tel:+22678414442">Bobo 78 41 44 42</a></div></div>
+      </article>
+      <article class="service inverse" data-entre>
+        <figure><img src="img/location-bus.webp" width="640" height="760" loading="lazy" alt="Étudiants montant dans un bus Elitis"></figure>
+        <div><h3>Location de bus VIP</h3><p>Sorties scolaires et universitaires, en ville et dans les périphéries.</p><p class="prix"><strong>150 000</strong> FCFA par bus, carburant inclus</p>
+          <div class="tels"><a class="btn btn-ligne" href="https://wa.me/22670210706?text=Bonjour%20Elitis%2C%20je%20souhaite%20louer%20un%20bus%20VIP." target="_blank" rel="noopener noreferrer">Demander un bus</a></div></div>
+      </article>
+      <article class="service" data-entre>
+        <figure><img src="img/location.webp" srcset="img/location-640.webp 640w, img/location.webp 1400w" sizes="(max-width:700px) 84vw, 50vw" width="1400" height="472" loading="lazy" alt="4x4, berline et voiture de tourisme proposés à la location"></figure>
+        <div><h3>Location de véhicules</h3><p>4x4, SUV et berlines pour vos missions, vos événements et vos déplacements professionnels.</p>
+          <div class="tels"><a class="btn btn-ligne" href="https://wa.me/22670210706?text=Bonjour%20Elitis%2C%20je%20souhaite%20louer%20un%20v%C3%A9hicule." target="_blank" rel="noopener noreferrer">Demander un véhicule</a></div></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="gares" id="gares">
+    <div class="cadre">
+      <h2 data-entre>On part d’une vraie gare</h2>
+      <p class="chapo" data-entre>Salle d’attente, guichets, embarquement à l’abri : le voyage commence avant de monter à bord. <a class="v-lien" href="#visite" data-vers-visite="gare">Visiter la gare</a></p>
+      <div class="liste-gares">
+        <a class="gare" data-entre href="https://www.google.com/maps/search/?api=1&amp;query=Elitis+Express+Ouagadougou" target="_blank" rel="noopener noreferrer"><img src="img/gare-facade.webp" srcset="img/gare-facade-640.webp 640w, img/gare-facade.webp 1400w" sizes="(max-width:700px) 84vw, 50vw" width="1400" height="1000" loading="lazy" alt="Façade de brique de la gare Elitis"><span><strong>Gare de Ouagadougou</strong><em>ZAD, derrière le SIAO</em><b>Itinéraire</b></span></a>
+        <a class="gare" data-entre href="https://www.google.com/maps/search/?api=1&amp;query=Elitis+Express+Bobo-Dioulasso" target="_blank" rel="noopener noreferrer"><img src="img/gare-quai.webp" srcset="img/gare-quai-640.webp 640w, img/gare-quai.webp 1400w" sizes="(max-width:700px) 84vw, 50vw" width="1400" height="1000" loading="lazy" alt="Deux bus Elitis à quai sous la halle"><span><strong>Gare de Bobo-Dioulasso</strong><em>Secteur 5, près de la mairie de Dafra</em><b>Itinéraire</b></span></a>
+        <a class="gare" data-entre href="https://www.google.com/maps/search/?api=1&amp;query=Escale+Elitis+Pissy+Ouagadougou" target="_blank" rel="noopener noreferrer"><img src="img/depart.webp" srcset="img/depart-640.webp 640w, img/depart.webp 1072w" sizes="(max-width:700px) 84vw, 50vw" width="1072" height="712" loading="lazy" alt="Voyageur avec sa valise devant un bus Elitis"><span><strong>Escale Elitis</strong><em>Pissy, près de la mairie de Boulmiougou</em><b>Itinéraire</b></span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="galerie" id="galerie">
+    <div class="cadre tete-galerie"><h2 data-entre>Les visages de la route</h2>
+      <div class="fleches"><button type="button" id="prec" aria-label="Photos précédentes">←</button><button type="button" id="suiv" aria-label="Photos suivantes">→</button></div></div>
+    <div class="bande" id="bande" tabindex="0" role="group" aria-label="Galerie de photos, défilement horizontal">
+      <button type="button" class="p-large"><img src="img/hotesses.webp" srcset="img/hotesses-640.webp 640w, img/hotesses.webp 1080w" sizes="(max-width:700px) 84vw, 50vw" width="1080" height="771" loading="lazy" alt="L’équipe des hôtesses devant un bus Elitis"></button>
+      <button type="button"><img src="img/accueil.webp" width="666" height="1000" loading="lazy" alt="Hôtesses en tenue jaune à l’accueil de la gare"></button>
+      <button type="button" class="p-large"><img src="img/interieur.webp" srcset="img/interieur-640.webp 640w, img/interieur.webp 1400w" sizes="(max-width:700px) 84vw, 50vw" width="1400" height="1000" loading="lazy" alt="Cabine du bus, sièges en cuir doré"></button>
+      <button type="button" class="p-large"><img src="img/flotte.webp" srcset="img/flotte-640.webp 640w, img/flotte.webp 1072w" sizes="(max-width:700px) 84vw, 50vw" width="1072" height="712" loading="lazy" alt="Bus Elitis Express à l’arrêt"></button>
+      <button type="button" class="p-large"><img src="img/guichet.webp" srcset="img/guichet-640.webp 640w, img/guichet.webp 1080w" sizes="(max-width:700px) 84vw, 50vw" width="1080" height="720" loading="lazy" alt="Vente de billet au guichet"></button>
+      <button type="button" class="p-large"><img src="img/salle-attente.webp" srcset="img/salle-attente-640.webp 640w, img/salle-attente.webp 1260w" sizes="(max-width:700px) 84vw, 50vw" width="1260" height="860" loading="lazy" alt="Salle d’attente de la gare"></button>
+      <button type="button" class="p-large"><img src="img/memorial.webp" srcset="img/memorial-640.webp 640w, img/memorial.webp 960w" sizes="(max-width:700px) 84vw, 50vw" width="960" height="720" loading="lazy" alt="Bus Elitis devant le Mémorial des Héros nationaux à Ouagadougou"></button>
+    </div>
+    <dialog id="visionneuse" aria-label="Photo agrandie"><button type="button" id="fermer" aria-label="Fermer">×</button><img id="grande" alt=""></dialog>
+  </section>
+
+  <section class="avis" aria-label="Avis des voyageurs">
+    <div class="cadre">
+      <p class="note-google" data-entre><strong>4,3</strong><span>sur 5, pour 1 480 avis Google</span></p>
+      <div class="paroles">
+        <blockquote data-entre><p>J’ai été agréablement surpris par la qualité du service à bord des bus Elitis. Je vous le recommande fortement.</p><footer>Zongo Adama, artiste</footer></blockquote>
+        <blockquote data-entre><p>De passage au Burkina pour une ONG, Elitis m’a prouvé que l’Afrique innove dans le transport.</p><footer>Aline Peuyeu, manager</footer></blockquote>
+        <blockquote data-entre><p>Client depuis le début de cette belle aventure, je n’ai cessé de l’utiliser pour mes voyages.</p><footer>Diallo Ben, commercial</footer></blockquote>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="pied" id="contact">
+  <div class="cadre">
+    <div class="appel"><h2>Une question ? On décroche.</h2>
+      <p class="courts"><a href="tel:3440">3440</a><a href="tel:3444">3444</a></p>
+      <p>Call center ouvert 7 jours sur 7, de 6h30 à 21h.</p></div>
+    <div class="colonnes">
+      <div><h3>Téléphone et WhatsApp</h3><ul><li><a href="https://wa.me/22670210521" target="_blank" rel="noopener noreferrer">70 21 05 21</a></li><li><a href="https://wa.me/22607210521" target="_blank" rel="noopener noreferrer">07 21 05 21</a></li><li><a href="https://wa.me/22658444444" target="_blank" rel="noopener noreferrer">58 44 44 44</a></li></ul></div>
+      <div><h3>Écrire et suivre</h3><ul><li><a href="mailto:commercial@elitisexpress.com">commercial@elitisexpress.com</a></li><li><a href="https://www.facebook.com/elitisexpressbf" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.tiktok.com/@elitis.express" target="_blank" rel="noopener noreferrer">TikTok</a></li><li><a href="https://www.youtube.com/@elitisexpress3504" target="_blank" rel="noopener noreferrer">YouTube</a></li></ul></div>
+      <div><h3>Le site</h3><ul><li><a href="#visite" data-vers-visite="car">Visiter le car</a></li><li><a href="#horaires">Horaires et tarifs</a></li><li><a href="#reservation">Réserver</a></li><li><a href="#services">Services</a></li><li><a href="#gares">Gares</a></li></ul></div>
+    </div>
+    <p class="legal"><img src="img/logo-clair.webp" width="480" height="170" alt="Elitis Express" loading="lazy"><span>Siège : Ouaga 2000, Ouagadougou.</span><span class="maquette">Maquette de démonstration, non officielle. Logo, photos et vidéos : Elitis Express, usage à valider avec la compagnie.</span><button type="button" class="mode" id="mode">Passer en version légère</button></p>
+  </div>
+</footer>
+<p class="reseau" id="reseau" role="status" hidden>Pas de réseau. Vous pouvez continuer à consulter le site.</p>
+<a class="btn btn-jaune flottant" id="flottant" href="#reservation">Réserver</a>
+</body>
+</html>

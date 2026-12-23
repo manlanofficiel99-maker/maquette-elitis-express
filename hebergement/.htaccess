@@ -1,0 +1,45 @@
+# Apache (hébergement mutualisé, WordPress) : à placer à la racine du site.
+
+# 1. Tout en HTTPS
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# 2. En-têtes de protection (ajuster la CSP aux domaines réellement utilisés)
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always unset X-Powered-By
+</IfModule>
+
+# 3. Pas de listage des dossiers
+Options -Indexes
+
+# 4. Aucun accès aux fichiers cachés (.env, .git, .htpasswd), sauf .well-known
+RedirectMatch 404 "/\.(?!well-known/)"
+
+# 5. Aucun accès aux sauvegardes, journaux et fichiers de configuration
+<FilesMatch "\.(bak|old|orig|save|swp|sql|sqlite|db|log|ini|env|zip|tar|gz|map)$|~$">
+  Require all denied
+</FilesMatch>
+
+# 6. Rapidité : fichiers compressés et gardés en mémoire par le navigateur
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript image/svg+xml
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(webp|png)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "(\.html|^sw\.js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
