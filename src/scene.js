@@ -47,13 +47,14 @@ export async function creerScene(canvas, { reduit, surPerte }) {
   // Reflets : le ciel du moment est projeté dans la carrosserie
   const pm = new THREE.PMREMGenerator(rendu), mini = new THREE.Scene(), d2 = new THREE.Mesh(dome.geometry, dome.material), solR = new THREE.Mesh(new THREE.CircleGeometry(390, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7a4526' })); solR.position.y = -3; mini.add(d2, solR);
   let env = null, tEnv = -1;
+  const provisoire = petit && new THREE.WebGLRenderTarget(384, 512, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false }); if (petit) { provisoire.texture.mapping = 306; /* CubeUVReflectionMapping, non exporté par three */ const c = rendu.getClearColor(new THREE.Color()), a = rendu.getClearAlpha(); rendu.setRenderTarget(provisoire); rendu.setClearColor(new THREE.Color(.5, .42, .4), 1); rendu.clear(); rendu.setRenderTarget(null); rendu.setClearColor(c, a); }
   const HEURES_CIEL = [0, .3, .6, .7, .78, .86, .95], ciels = [];
   // Sur téléphone, les reflets de chaque heure sont calculés au démarrage : pendant le voyage, on ne fait que passer de l'un à l'autre
   const preparerCiels = async (nb = HEURES_CIEL.length) => { while (ciels.length < nb) { etat.regler(HEURES_CIEL[ciels.length]); solR.material.color.set('#94552f').multiplyScalar(Math.max(.06, 1 - etat.nuit)); ciels.push(pm.fromScene(mini, 0, .1, 1000, { size: 128 })); await respirer(); } };
   const refletCiel = t => { if (petit) { let i = 0; HEURES_CIEL.forEach((h, k) => { if (ciels[k] && Math.abs(h - t) < Math.abs(HEURES_CIEL[i] - t)) i = k; }); if (i !== tEnv && ciels[i]) { tEnv = i; reflets.forEach(m => { m.envMap = ciels[i].texture; }); } return; }
     if (Math.abs(t - tEnv) < (leger ? .1 : .06) || (tEnv >= 0 && cabine.visible)) return; tEnv = t; solR.material.color.set('#94552f').multiplyScalar(Math.max(.06, 1 - etat.nuit)); const n = pm.fromScene(mini, 0, .1, 1000); scene.environment = n.texture; env?.dispose(); env = n; };
   // Sur téléphone, seul le métal du car reflète le ciel
-  const reflets = new Set(), refleter = r => { if (petit) r.traverse(o => [o.material].flat().forEach(m => { if (m?.isMeshStandardMaterial) { reflets.add(m); m.envMap = ciels[tEnv]?.texture || null; } })); }; refleter(scene);
+  const reflets = new Set(), refleter = r => { if (petit) r.traverse(o => [o.material].flat().forEach(m => { if (m?.isMeshStandardMaterial) { reflets.add(m); m.envMap = (ciels[tEnv] || provisoire).texture; } })); }; refleter(scene);
 
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3();
   let W = 0, H = 0, p = 0, cible = 0, dist = 0, temps = 0, sx = 0, sy = 0, mx = 0, my = 0, actif = true, dernier = 0, perdu = false, tours = 0;
@@ -123,13 +124,13 @@ export async function creerScene(canvas, { reduit, surPerte }) {
     filtres.forEach(o => { o.frustumCulled = true; });
   };
   // D'abord le car sur la route : c'est tout ce que l'on voit en arrivant
-  await respirer(); if (petit) await preparerCiels(1); etat.regler(0); refletCiel(0); await respirer();
+  await respirer(); etat.regler(0); refletCiel(0); await respirer();
   await envoyer([dome, bus.groupe, route.groupe, memorial], null, respirer);
   rendu.shadowMap.autoUpdate = !leger; tours = 1; p = cible = .13; finesse.etalonner(rendu, () => image(0)); await respirer(); p = cible = 0; image(.016); requestAnimationFrame(boucle);
   // Puis, pendant que le visiteur regarde, l'intérieur, les passagers et l'arrivée à Bobo
   const calme = () => new Promise(ok => { window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 90 }) : setTimeout(ok, 20); });
   const complet = (async () => {
-    await calme(); const c = await creerCabine(bus.logo); await calme(); c.visible = true; souder(c, [c.userData.gens.groupe]); c.visible = false; await calme();
+    await calme(); if (petit) await preparerCiels(1); const c = await creerCabine(bus.logo); await calme(); c.visible = true; souder(c, [c.userData.gens.groupe]); c.visible = false; await calme();
     const m = creerMosquee(); await calme(); souder(m.groupe); m.groupe.visible = false; if (petit) await preparerCiels();
     refleter(c); refleter(m.groupe); scene.add(c, m.groupe); await envoyer([c, m.groupe], () => image(0), calme); cabine = c; mosquee = m; limite = 1; cible = voulu;
   })();

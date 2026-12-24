@@ -1,5 +1,5 @@
 // Visite au défilement : gare puis car, sans clic. Les boutons mènent à une étape, glisser tourne le regard.
-import { charger } from './reseau.js';
+import { insister } from './reseau.js';
 import { FICHIERS } from './fichiers.js';
 const $ = s => document.querySelector(s), borne = (v, a, b) => Math.min(b, Math.max(a, v));
 // long : durée de l'étape au défilement ; dits : [avancée, titre, texte]
@@ -66,7 +66,7 @@ export function creerPromenade({ secours, depart }) {
   let secourir = null; c.addEventListener('webglcontextlost', () => { perdu = true; secourir = setTimeout(() => repli(new Error('carte graphique indisponible')), 6000); }); c.addEventListener('webglcontextrestored', () => { clearTimeout(secourir); perdu = false; neuf = true; lancer(); });
   const vivant = () => !mort; let pret = null, arrive; const approche = new Promise(ok => { arrive = ok; }); // les images de la suite ne se chargent que si le visiteur approche
   // Le moteur se prépare en avance, dès que la page est tranquille, ou tout de suite si le visiteur arrive
-  const preparer = () => pret ??= charger(FICHIERS.scene, 'ElitisScene').then(m => m.creerPromenade(c, { souffler, redessiner: () => lancer() })).then(async m => { moteur = m; W = 0; taille(); await m.chauffer(); const suite = () => m.charger(vivant).then(ok => { neuf = !vu; lancer(); if (!ok) addEventListener('online', suite, { once: true }); }); await m.preparer(lancer).catch(() => {}); lancer(); await approche; suite(); }).catch(e => repli(e));
+  const preparer = () => pret ??= insister(FICHIERS.scene, 'ElitisScene').then(m => m.creerPromenade(c, { souffler, redessiner: () => lancer() })).then(async m => { moteur = m; W = 0; taille(); await m.chauffer(); const suite = () => m.charger(vivant).then(ok => { neuf = !vu; lancer(); if (!ok) addEventListener('online', suite, { once: true }); }); await m.preparer(lancer).catch(() => {}); lancer(); await approche; suite(); }).catch(e => repli(e));
   const repli = e => { if (mort) return; console.warn('Visite 3D indisponible, visite en photos.', e.message); mort = true; section.classList.remove('vp'); section.removeAttribute('style'); trait.removeAttribute('style'); c.remove(); nav.replaceChildren(); $('.v-geste').textContent = 'Glissez pour regarder'; [...onglets, $('#v-prec'), $('#v-suiv')].forEach(b => b.replaceWith(b.cloneNode(true))); attente.replaceChildren(); attente.hidden = true; secours(); };
   // La préparation attend une pause du visiteur, pour ne pas saccader le voyage d'accueil
   let bouge = 0, pres = false, proche = false; // proche : on prépare par petites tranches ; pres : le visiteur est là, on finit vite

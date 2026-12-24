@@ -10,13 +10,13 @@
   <meta name="description" content="Voyagez entre Ouagadougou et Bobo-Dioulasso en bus VIP : repas, boissons et hôtesse à bord, dès 9 000 FCFA. Horaires, réservation, colis et location.">
   <meta name="theme-color" content="#1f0d07">
   <link rel="icon" href="img/icone.png">
-  <link rel="stylesheet" href="css/style.css?v=6269e801">
+  <link rel="stylesheet" href="css/style.css?v=39f42012">
   <link rel="preload" as="image" type="image/webp" href="img/arrivee-e.webp" media="(max-width:700px) and (orientation:portrait) and (max-height:590px)">
   <link rel="preload" as="image" type="image/webp" href="img/arrivee-a.webp" media="(max-width:700px) and (orientation:portrait) and (min-height:591px) and (max-aspect-ratio:530/1000)">
   <link rel="preload" as="image" type="image/webp" href="img/arrivee-b.webp" media="(max-width:700px) and (orientation:portrait) and (min-height:591px) and (min-aspect-ratio:531/1000) and (max-aspect-ratio:558/1000)">
   <link rel="preload" as="image" type="image/webp" href="img/arrivee-c.webp" media="(max-width:700px) and (orientation:portrait) and (min-height:591px) and (min-aspect-ratio:559/1000) and (max-aspect-ratio:588/1000)">
   <link rel="preload" as="image" type="image/webp" href="img/arrivee-d.webp" media="(max-width:700px) and (orientation:portrait) and (min-height:591px) and (min-aspect-ratio:589/1000)">
-  <script src="js/app.js?v=ade2009f" defer fetchpriority="high"></script>
+  <script src="js/app.js?v=19fba3b7" defer fetchpriority="high"></script>
 </head>
 <body>
 <a class="evitement" href="#horaires">Aller aux horaires</a>
@@ -40,11 +40,12 @@
       <img class="secours" id="secours" data-src="img/memorial.webp" data-srcset="img/memorial-640.webp 640w, img/memorial.webp 960w" sizes="100vw" width="960" height="720" alt="" fetchpriority="high" hidden>
       <canvas id="scene" aria-hidden="true"></canvas>
       <div class="voile" aria-hidden="true"></div>
+      <p class="prepa" id="prepa" role="status" hidden>La 3D se prépare</p>
       <div class="chapitre ch-1" data-de="-1" data-a=".1">
         <h1>La passion <br>du voyage</h1>
         <p>Ouagadougou – Bobo-Dioulasso en bus VIP. Repas, boissons et hôtesse à bord, à partir de 9 000 FCFA.</p>
         <div class="actions"><a class="btn btn-jaune" href="#reservation">Réserver mon billet</a><a class="btn btn-ligne" href="#visite">Faire la visite</a></div>
-        <button type="button" class="lien3d" id="activer3d" hidden>Version légère affichée. Activer la 3D (0,3 Mo)</button>
+        <button type="button" class="lien3d" id="activer3d" hidden>Voir le car en 3D (0,3 Mo)</button>
       </div>
       <div class="chapitre ch-2" data-de=".16" data-a=".32">
         <h2>Cap à l’ouest</h2>
@@ -262,7 +263,7 @@
       <div><h3>Écrire et suivre</h3><ul><li><a href="mailto:commercial@elitisexpress.com">commercial@elitisexpress.com</a></li><li><a href="https://www.facebook.com/elitisexpressbf" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.tiktok.com/@elitis.express" target="_blank" rel="noopener noreferrer">TikTok</a></li><li><a href="https://www.youtube.com/@elitisexpress3504" target="_blank" rel="noopener noreferrer">YouTube</a></li></ul></div>
       <div><h3>Le site</h3><ul><li><a href="#visite" data-vers-visite="car">Visiter le car</a></li><li><a href="#horaires">Horaires et tarifs</a></li><li><a href="#reservation">Réserver</a></li><li><a href="#services">Services</a></li><li><a href="#gares">Gares</a></li></ul></div>
     </div>
-    <p class="legal"><img src="img/logo-clair.webp" width="480" height="170" alt="Elitis Express" loading="lazy"><span>Siège : Ouaga 2000, Ouagadougou.</span><span class="maquette">Maquette de démonstration, non officielle. Logo, photos et vidéos : Elitis Express, usage à valider avec la compagnie.</span><button type="button" class="mode" id="mode">Passer en version légère</button></p>
+    <p class="legal"><img src="img/logo-clair.webp" width="480" height="170" alt="Elitis Express" loading="lazy"><span>Siège : Ouaga 2000, Ouagadougou.</span><span class="maquette">Maquette de démonstration, non officielle. Logo, photos et vidéos : Elitis Express, usage à valider avec la compagnie.</span><span id="pourquoi"></span><button type="button" class="mode" id="mode">Passer en version légère</button></p>
   </div>
 </footer>
 <p class="reseau" id="reseau" role="status" hidden>Pas de réseau. Vous pouvez continuer à consulter le site.</p>

@@ -246,3 +246,7 @@ button.btn-ligne{background:none}button.btn-ligne:hover{background:var(--clair)}
 @media (max-width:700px) and (orientation:portrait) and (min-height:591px) and (min-aspect-ratio:589/1000){html:not(.leger) .ecran{background:#b4552c url(../img/arrivee-d.webp) 50% 50%/cover no-repeat}}
 @media(max-width:700px){#scene{transition-duration:.45s}}
 @media(max-width:700px) and (orientation:portrait){.js:not(.pret):not(.leger):not(.sans3d) .ecran::before{display:none}}
+/* La 3D se construit : on le dit ; elle est coupée : on propose clairement de la remettre */
+.prepa{position:absolute;top:5.6rem;left:50%;translate:-50%;margin:0;padding:.5rem 1rem .5rem 2.5rem;border-radius:2rem;background:rgb(31 13 7/.78);color:#fff;font-weight:600;font-size:.95rem;white-space:nowrap;pointer-events:none}.prepa[hidden]{display:none}.prepa::before{content:"";position:absolute;left:1rem;top:50%;width:.95rem;height:.95rem;margin-top:-.475rem;border:2.5px solid rgb(255 255 255/.3);border-top-color:var(--jaune);border-radius:50%;animation:tourne3d .9s linear infinite}@keyframes tourne3d{to{rotate:1turn}}
+.lien3d{display:block;padding:.5rem 1.2rem;border-radius:0 1rem 0 1rem;background:rgb(31 13 7/.8);text-decoration:none;box-shadow:inset 0 0 0 2px var(--jaune)}.lien3d[hidden]{display:none}#pourquoi:empty{display:none}
+@media(max-width:700px){.lien3d{width:100%;text-align:center}}

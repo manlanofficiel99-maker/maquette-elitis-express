@@ -1,4 +1,4 @@
-import { charger, leger, memoriser } from './reseau.js';
+import { insister, leger, memoriser, raison } from './reseau.js';
 import { FICHIERS } from './fichiers.js';
 import { creerVisite } from './visite.js';
 import { creerPromenade, promenadePossible } from './promenade.js';
@@ -35,15 +35,16 @@ const photoDepart = () => { const i = $('#secours'); i.srcset = i.dataset.srcset
 const pageAffichee = new Promise(ok => { const fin = () => (window.requestIdleCallback || setTimeout)(ok, { timeout: 1500 }); document.readyState === 'complete' ? fin() : addEventListener('load', fin, { once: true }); });
 // Son fichier, lui, se télécharge dès que la page est dessinée
 const dessinee = new Promise(ok => requestAnimationFrame(() => setTimeout(ok)));
-if (!leger) dessinee.then(() => charger(FICHIERS.scene, 'ElitisScene')).then(m => m.creerScene($('#scene'), { reduit, surPerte: o => { racine.classList.toggle('sans3d', o); racine.classList.toggle('pret', !o); if (o) photoDepart(); else $('#secours').hidden = true; } })).then(s => {
-  scene = s; s.aller(force ?? progression()); racine.classList.add('pret');
+const prepa = $('#prepa'), reveiller = t => { $('#activer3d').textContent = t; $('#activer3d').hidden = false; }; if (!leger) setTimeout(() => { prepa.hidden = racine.matches('.pret,.sans3d'); }, 1500);
+if (!leger) dessinee.then(() => insister(FICHIERS.scene, 'ElitisScene')).then(m => m.creerScene($('#scene'), { reduit, surPerte: o => { racine.classList.toggle('sans3d', o); racine.classList.toggle('pret', !o); if (o) photoDepart(); else $('#secours').hidden = true; } })).then(s => {
+  scene = s; s.aller(force ?? progression()); racine.classList.add('pret'); prepa.hidden = true;
   let visible = true; const maj = () => s.activer(visible && !document.hidden);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; maj(); }).observe(voyage); document.addEventListener('visibilitychange', maj);
   s.complet.then(() => { window.__elitis = { figer(p) { force = p; defiler(); s.figer(p); } }; }, e => console.warn('Intérieur 3D indisponible.', e.message)).then(() => accueilPret?.());
-}).catch(e => { console.warn('3D indisponible, photo affichée à la place.', e.message); racine.classList.add('sans3d'); photoDepart(); accueilPret?.(); });
+}).catch(e => { console.warn('3D indisponible, photo affichée à la place.', e.message); racine.classList.add('sans3d'); prepa.hidden = true; photoDepart(); reveiller('La 3D n’a pas pu s’afficher. Réessayer'); accueilPret?.(); });
 
 const changer = m => { memoriser(m); scrollTo(0, 0); location.reload(); };
-$('#mode').textContent = leger ? 'Activer la version 3D' : 'Passer en version légère'; $('#mode').addEventListener('click', () => changer(leger ? 'complet' : 'leger')); $('#activer3d').hidden = !leger; $('#activer3d').addEventListener('click', () => changer('complet'));
+$('#mode').textContent = leger ? 'Activer la version 3D' : 'Passer en version légère'; $('#mode').addEventListener('click', () => changer(leger ? 'complet' : 'leger')); if (leger) reveiller(`Voir le car en 3D (0,3 Mo)`); $('#pourquoi').textContent = leger ? `Version légère : ${raison}.` : ''; $('#activer3d').addEventListener('click', () => changer('complet'));
 
 // ---------- Hors ligne ----------
 const horsLigne = () => { $('#reseau').hidden = navigator.onLine; }; addEventListener('online', horsLigne); addEventListener('offline', horsLigne); horsLigne();
